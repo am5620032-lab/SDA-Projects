@@ -42,7 +42,7 @@ export default function ReportsClient({ data }: { data: AdminReportsData }) {
   return (
     <main dir="rtl" className="min-h-screen bg-slate-50 p-4 font-sans md:p-8">
       <div className="mx-auto max-w-7xl">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border-r-8 border-[#157A3F] bg-white p-6 shadow-sm">
+        <header className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border-r-8 border-[#6d28d9] bg-white p-6 shadow-sm">
           <div>
             <h1 className="text-2xl font-bold text-[#157A3F]">التقارير والإحصائيات</h1>
             <p className="mt-1 text-sm text-gray-500">بيانات إدارية مجمعة ومحدّثة من قاعدة البيانات</p>
@@ -64,7 +64,7 @@ export default function ReportsClient({ data }: { data: AdminReportsData }) {
                   <YAxis allowDecimals={false} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="employees" name="عدد الموظفين" fill="#157A3F" radius={[5, 5, 0, 0]} />
+                  <Bar dataKey="employees" name="عدد الموظفين" fill="#6d28d9" radius={[5, 5, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

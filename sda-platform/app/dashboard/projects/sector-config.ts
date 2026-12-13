@@ -42,7 +42,7 @@ export const sectorConfig = {
     nameAr: 'الاستثمار',
     nameEn: 'Investment',
     icon: TrendingUp,
-    color: '#2563EB',
+    color: '#1d4ed8',
     description: 'استعراض الفرص الاستثمارية ومبادرات التنمية والشراكات.',
   },
   urban: {

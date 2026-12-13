@@ -331,31 +331,31 @@
 
 /* Final module identity cascade. These rules intentionally come after generic theme overrides. */
 [data-module="portal"] {
-  --module-primary: #157A3F;
-  --module-primary-hover: #0F5C2F;
-  --module-soft-bg: #EAF5EE;
-  --module-soft-border: #B8D8C3;
+  --module-primary: #6d28d9;
+  --module-primary-hover: #5b21b6;
+  --module-soft-bg: #ede9fe;
+  --module-soft-border: #c4b5fd;
 }
 
 [data-module="projects"] {
-  --module-primary: #2563EB;
-  --module-primary-hover: #1D4ED8;
-  --module-soft-bg: #EFF6FF;
-  --module-soft-border: #BFDBFE;
+  --module-primary: #1d4ed8;
+  --module-primary-hover: #1e40af;
+  --module-soft-bg: #eef2ff;
+  --module-soft-border: #c7d2fe;
 }
 
 [data-module="employees"] {
-  --module-primary: #D97706;
-  --module-primary-hover: #B45309;
-  --module-soft-bg: #FFFBEB;
-  --module-soft-border: #FED7AA;
+  --module-primary: #be123c;
+  --module-primary-hover: #9f1239;
+  --module-soft-bg: #fff1f2;
+  --module-soft-border: #fecdd3;
 }
 
 [data-module="archive"] {
-  --module-primary: #0D9488;
-  --module-primary-hover: #0F766E;
-  --module-soft-bg: #F0FDFA;
-  --module-soft-border: #99F6E4;
+  --module-primary: #047857;
+  --module-primary-hover: #065f46;
+  --module-soft-bg: #ecfdf5;
+  --module-soft-border: #a7f3d0;
 }
 
 [data-module] [class~="module-primary-button"] {

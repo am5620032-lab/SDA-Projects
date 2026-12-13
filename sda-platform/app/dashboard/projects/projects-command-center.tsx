@@ -55,7 +55,7 @@ const sectorColors: Record<string, string> = {
   تعليم: '#A855F7',
   صحة: '#F43F5E',
   'بنية تحتية': '#8B5CF6',
-  إعمار: '#2563EB',
+  إعمار: '#1d4ed8',
 }
 
 const priorityClasses: Record<string, string> = {
