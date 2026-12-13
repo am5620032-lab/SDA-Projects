@@ -136,7 +136,7 @@ export default function Sidebar() {
         <Link
           href="/dashboard"
           onClick={closeMobileMenu}
-          className={`mb-2 flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition-all duration-300 ${isDark ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200 hover:bg-emerald-300/15' : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'}`}
+          className="module-accent-border module-accent-text mb-2 flex items-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition-all duration-300"
         >
           <Home size={18} aria-hidden="true" />
           العودة لبوابة المنظومات
@@ -144,12 +144,12 @@ export default function Sidebar() {
       )}
       {isEmployeeArea ? (
         <section>
-          <h2 className={`mb-2 px-3 text-sm font-black ${isDark ? 'text-emerald-300' : 'text-emerald-800'}`}>منظومة شؤون الموظفين</h2>
+          <h2 className="module-accent-text mb-2 px-3 text-sm font-black">منظومة شؤون الموظفين</h2>
           {renderLinks(employeeLinks)}
         </section>
       ) : isProjectArea ? (
         <section>
-          <h2 className="mb-2 px-3 text-sm font-black text-emerald-300">منظومة الجنوب الاستراتيجية</h2>
+          <h2 className="module-accent-text mb-2 px-3 text-sm font-black">منظومة الجنوب الاستراتيجية</h2>
           {renderLinks(projectLinks)}
         </section>
       ) : (
@@ -175,7 +175,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <div className={`sticky top-0 z-40 flex items-center justify-between border-b px-4 py-3 transition-colors md:hidden ${isDark ? 'border-white/10 bg-[#0b1624] text-white' : 'bg-white text-[#157A3F]'}`} dir="rtl">
+      <div className={`sticky top-0 z-40 flex items-center justify-between border-b px-4 py-3 transition-colors md:hidden ${isDark ? 'border-white/10 bg-[#0b1624] text-white' : 'module-accent-text bg-white'}`} dir="rtl">
         <Link href="/dashboard" className={`font-bold ${isDark ? 'text-emerald-200' : 'text-[#157A3F]'}`}>بوابة المنظومات</Link>
         <button
           type="button"
@@ -190,7 +190,7 @@ export default function Sidebar() {
       <aside dir="rtl" className={`sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-l p-4 shadow-xl backdrop-blur-md transition-colors md:flex ${isDark ? 'border-white/10 bg-slate-950/90 shadow-black/20' : 'border-gray-100 bg-white shadow-slate-900/5'}`}>
         <Link href="/dashboard" className={`mb-6 flex items-center gap-3 border-b pb-5 ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
           <img src="/logo.jpg" alt="شعار الجهاز" className="h-10 w-auto object-contain" />
-          <span className={`font-bold ${isDark ? 'text-emerald-200' : 'text-[#157A3F]'}`}>بوابة المنظومات</span>
+          <span className="module-accent-text font-bold">بوابة المنظومات</span>
         </Link>
         <nav aria-label="القائمة الرئيسية" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">{navigation}</nav>
         {logoutControl}

@@ -171,6 +171,31 @@
   color: var(--module-primary) !important;
 }
 
+[data-module="portal"] [class~="bg-[#157A3F]"],
+[data-module="portal"] [class~="bg-emerald-600"],
+[data-module="portal"] [class~="bg-emerald-700"] {
+  background-color: var(--module-primary) !important;
+  color: #fff !important;
+}
+
+[data-module="portal"] [class~="bg-[#157A3F]"]:hover,
+[data-module="portal"] [class~="bg-emerald-600"]:hover,
+[data-module="portal"] [class~="bg-emerald-700"]:hover {
+  background-color: var(--module-primary-hover) !important;
+}
+
+[data-module="portal"] [class~="text-[#157A3F]"],
+[data-module="portal"] [class~="text-emerald-100"],
+[data-module="portal"] [class~="text-emerald-300"],
+[data-module="portal"] [class~="text-emerald-400"] {
+  color: var(--module-primary) !important;
+}
+
+[data-module="portal"] [class~="border-[#157A3F]"],
+[data-module="portal"] [class~="border-emerald-500/50"] {
+  border-color: var(--module-primary) !important;
+}
+
 [data-module="projects"] [class~="border-emerald-300/20"],
 [data-module="projects"] [class~="border-emerald-400/20"],
 [data-module="projects"] [class~="border-emerald-400/30"] {

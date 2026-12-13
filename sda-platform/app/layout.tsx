@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Toaster } from "sonner";
+import ModuleTheme from '@/components/layout/ModuleTheme'
 import "./globals.css";
 import "leaflet/dist/leaflet.css";
 
@@ -26,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="ar" dir="rtl" data-module={moduleName}>
       <body className="antialiased bg-slate-950 text-slate-100 selection:bg-emerald-500 selection:text-white">
+        <ModuleTheme />
         {children}
         <Toaster position="top-center" richColors />
       </body>
