@@ -2,13 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
-
-const authorizedRoles = ['president', 'vice_president', 'admin_manager', 'it_manager']
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 
 async function getComplaintsContext() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!authorizedRoles.includes(actorResult.actor.role)) return { error: 'ليس لديك صلاحية الوصول إلى الشكاوى.' }
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) return { error: 'ليس لديك صلاحية الوصول إلى الشكاوى.' }
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
   return { client: adminResult.client }
@@ -38,7 +37,7 @@ export async function getComplaints(): Promise<{ rows: ComplaintRow[] } | { erro
 export async function createComplaint(formData: FormData): Promise<{ success: true } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'يقتصر تسجيل الشكاوى على مديري النظام.' }
   }
   const adminResult = createSupabaseAdminClient()
@@ -68,7 +67,7 @@ export async function createComplaint(formData: FormData): Promise<{ success: tr
 export async function resolveComplaint(complaintId: string): Promise<{ success: true } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'يقتصر تحديث حالة الشكوى على مديري النظام.' }
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(complaintId)) {

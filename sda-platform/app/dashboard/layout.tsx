@@ -7,9 +7,18 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const requestHeaders = await headers()
   const pathname = requestHeaders.get('x-app-pathname') ?? ''
   const isPrintPage = /^\/dashboard\/employees\/decisions\/[^/]+\/print$/.test(pathname)
+  const moduleName = pathname.startsWith('/dashboard/projects')
+    ? 'projects'
+    : pathname.startsWith('/dashboard/employees')
+      || pathname.startsWith('/dashboard/leaves')
+      || pathname.startsWith('/dashboard/attendance')
+      ? 'employees'
+      : pathname.startsWith('/dashboard/archive')
+        ? 'archive'
+        : 'portal'
 
   return (
-    <div dir="rtl" className={`${isPrintPage ? '' : 'dashboard-theme'} min-h-screen md:flex`}>
+    <div data-module={moduleName} dir="rtl" className={`${isPrintPage ? '' : 'dashboard-theme'} min-h-screen md:flex`}>
       {!isPrintPage && (
         <Sidebar />
       )}

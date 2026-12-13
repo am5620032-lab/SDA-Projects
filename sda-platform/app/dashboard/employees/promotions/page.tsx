@@ -1,8 +1,8 @@
- 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/utils/supabase/client'
-import { useRouter } from 'next/navigation'
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { createPromotion, getPromotionsData } from './actions'
 
 interface Employee {
   id: string
@@ -26,20 +26,15 @@ export default function PromotionsPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [formData, setFormData] = useState({ employee_id: '', old_grade: '', new_grade: '', promotion_date: '', notes: '' })
 
-  const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
-
   const fetchData = useCallback(async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/login')
+    const result = await getPromotionsData()
+    if ('error' in result) {
+      alert(result.error)
       return null
     }
 
-    const { data: emps } = await supabase.from('employees').select('id, full_name, grade')
-    const { data: proms } = await supabase.from('promotions').select('*, employees(full_name)').order('promotion_date', { ascending: false })
-    return { employees: emps ?? [], promotions: proms ?? [] }
-  }, [router, supabase])
+    return { employees: result.employees, promotions: result.promotions }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -60,18 +55,19 @@ export default function PromotionsPage() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const { error } = await supabase.from('promotions').insert([formData])
 
-    if (error) { alert('خطأ: ' + error.message) }
-    else {
-      await supabase.from('employees').update({ grade: formData.new_grade }).eq('id', formData.employee_id)
-      setFormData({ employee_id: '', old_grade: '', new_grade: '', promotion_date: '', notes: '' })
-      setIsModalOpen(false)
-      const data = await fetchData()
-      if (data) {
-        setEmployees(data.employees)
-        setPromotions(data.promotions)
-      }
+    const result = await createPromotion(formData)
+    if ('error' in result) {
+      alert(result.error)
+      return
+    }
+
+    setFormData({ employee_id: '', old_grade: '', new_grade: '', promotion_date: '', notes: '' })
+    setIsModalOpen(false)
+    const data = await fetchData()
+    if (data) {
+      setEmployees(data.employees)
+      setPromotions(data.promotions)
     }
   }
 

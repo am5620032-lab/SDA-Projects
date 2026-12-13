@@ -11,9 +11,9 @@ import {
 } from '@/app/actions/server-auth'
 import { MODULE_ACCESS_COOKIES, verifyModuleAccessToken } from '@/app/archive/module-auth'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 const archiveBucket = 'archive_files'
-const managerRoles = new Set(['admin_manager', 'it_manager'])
 const maxFileSize = 15 * 1024 * 1024
 const maxFilesPerUpload = 10
 const allowedFileTypes = new Set([
@@ -107,7 +107,7 @@ async function getArchiveContext(): Promise<ArchiveContext> {
     actorId: actorResult.actor.id,
     actorName: actorResult.actor.fullName,
     employeeId: claims.employeeId,
-    canManage: managerRoles.has(actorResult.actor.role),
+    canManage: hasAnyRole(actorResult.actor.role, ADMIN_ROLES),
   }
 }
 

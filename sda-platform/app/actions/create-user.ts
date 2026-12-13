@@ -2,15 +2,13 @@
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
 import { logAction } from './log-action'
-
-const allowedRoles = ['president', 'vice_president', 'admin_manager', 'employee'] as const
-type UserRole = (typeof allowedRoles)[number]
+import { ADMIN_ROLES, hasAnyRole, isKnownRole, type Role } from '@/lib/rbac'
 
 interface CreateUserInput {
   email: string
   password: string
   fullName: string
-  role: UserRole
+  role: Role
 }
 
 export async function createUser(input: CreateUserInput): Promise<{ success: true; warning?: string } | { error: string }> {
@@ -40,13 +38,13 @@ export async function createUser(input: CreateUserInput): Promise<{ success: tru
   if (input.password.length < 8 || input.password.length > 128) {
     return { error: 'يجب أن تكون كلمة المرور بين 8 و128 حرفاً.' }
   }
-  if (!allowedRoles.includes(role)) {
+  if (!isKnownRole(role)) {
     return { error: 'الصلاحية المحددة غير صالحة.' }
   }
 
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية إنشاء المستخدمين.' }
   }
 

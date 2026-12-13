@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import { redirect } from 'next/navigation'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
 import { getDepartments, getOrganizationEmployees } from './actions'
@@ -39,7 +40,7 @@ export default async function OrganizationPage() {
     <OrganizationClient
       departments={departmentsResult.data}
       employees={employeesResult.data}
-      canEdit={['admin_manager', 'it_manager'].includes(profile.role)}
+      canEdit={hasAnyRole(profile.role, ADMIN_ROLES)}
     />
   )
 }

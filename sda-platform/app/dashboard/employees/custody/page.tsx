@@ -1,9 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { createClient } from '@/utils/supabase/client'
+import { createCustodyRecord, getCustodyData, returnCustodyRecord } from './actions'
 
 interface EmployeeOption {
   id: string
@@ -52,47 +51,26 @@ export default function CustodyPage() {
     delivery_date: getLocalDate(),
   })
 
-  const router = useRouter()
-  const supabase = useMemo(() => createClient(), [])
-
   const fetchData = useCallback(async () => {
     setLoading(true)
     setErrorMessage('')
     try {
-      const { data: { user }, error: authError } = await supabase.auth.getUser()
-      if (authError) throw authError
-      if (!user) {
-        router.push('/login')
+      const result = await getCustodyData()
+      if ('error' in result) {
+        setErrorMessage(result.error)
+        setEmployees([])
+        setRecords([])
         return
       }
 
-      const [{ data: employeeData, error: employeesError }, { data: custodyData, error: custodyError }] = await Promise.all([
-        supabase.from('employees').select('id, full_name').order('full_name'),
-        supabase.from('custody').select('id, employee_id, asset_name, description, delivery_date, return_date, status').order('delivery_date', { ascending: false }),
-      ])
-      if (employeesError) throw employeesError
-      if (custodyError) throw custodyError
-
-      const employeeList = (employeeData ?? []) as EmployeeOption[]
-      const employeeNames = new Map(employeeList.map((employee) => [employee.id, employee.full_name]))
-      const custodyRecords: CustodyRecord[] = ((custodyData ?? []) as CustodyRow[]).map((record) => {
-        if (record.status !== 'issued' && record.status !== 'returned') {
-          throw new Error(`حالة العهدة غير معروفة للسجل ${record.id}.`)
-        }
-        return {
-          ...record,
-          status: record.status,
-          employee_name: employeeNames.get(record.employee_id) ?? 'موظف غير موجود',
-        }
-      })
-      setEmployees(employeeList)
-      setRecords(custodyRecords)
+      setEmployees(result.employees)
+      setRecords(result.records)
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'تعذر تحميل بيانات العهد.')
     } finally {
       setLoading(false)
     }
-  }, [router, supabase])
+  }, [])
 
   useEffect(() => { void Promise.resolve().then(fetchData) }, [fetchData])
 
@@ -101,15 +79,11 @@ export default function CustodyPage() {
     setSaving(true)
     setErrorMessage('')
     try {
-      const { error } = await supabase.from('custody').insert({
-        employee_id: formData.employee_id,
-        asset_name: formData.asset_name.trim(),
-        description: formData.description.trim() || null,
-        delivery_date: formData.delivery_date,
-        return_date: null,
-        status: 'issued',
-      })
-      if (error) throw error
+      const result = await createCustodyRecord(formData)
+      if ('error' in result) {
+        setErrorMessage(result.error)
+        return
+      }
 
       setIsModalOpen(false)
       setFormData({ employee_id: '', asset_name: '', description: '', delivery_date: getLocalDate() })
@@ -127,14 +101,8 @@ export default function CustodyPage() {
     setReturningId(record.id)
     setErrorMessage('')
     try {
-      const { data, error } = await supabase
-        .from('custody')
-        .update({ status: 'returned', return_date: getLocalDate() })
-        .eq('id', record.id)
-        .eq('status', 'issued')
-        .select('id')
-      if (error) throw error
-      if (!data?.length) throw new Error('تم تحديث هذه العهدة من مستخدم آخر أو لم تعد حالتها «مسلمة».')
+      const result = await returnCustodyRecord(record.id, getLocalDate())
+      if ('error' in result) throw new Error(result.error)
       await fetchData()
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'تعذر تسجيل إرجاع العهدة.')

@@ -45,10 +45,10 @@ export default function ModuleLoginForm({
   }
 
   return (
-    <main dir="rtl" className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <section className="w-full max-w-md rounded-2xl border-t-8 border-[#F4B41A] bg-white p-8 shadow-lg">
+    <main data-module={moduleName === 'hr' ? 'employees' : moduleName} dir="rtl" className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
+      <section className="module-accent-border w-full max-w-md rounded-2xl border-t-8 bg-white p-8 shadow-lg">
         <div className="mb-6 text-center">
-          <span className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+          <span className="module-accent-border module-accent-text mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-solid bg-white">
             <Icon size={32} aria-hidden="true" />
           </span>
           <h1 className="text-2xl font-bold text-gray-900">{title}</h1>
@@ -83,7 +83,7 @@ export default function ModuleLoginForm({
             </span>
           </label>
           {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button type="submit" disabled={submitting} className="w-full rounded-lg bg-amber-600 py-3 font-bold text-white transition hover:bg-amber-700 disabled:cursor-wait disabled:opacity-60">
+          <button type="submit" disabled={submitting} className="module-primary-button w-full rounded-lg py-3 font-bold transition disabled:cursor-wait disabled:opacity-60">
             {submitting ? 'جارٍ التحقق...' : 'دخول'}
           </button>
         </form>

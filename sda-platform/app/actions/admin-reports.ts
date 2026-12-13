@@ -2,6 +2,7 @@
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
 import { emptyAdminReportsData, type AdminReportsData } from './admin-reports-types'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 async function fetchAllPages<T extends object>(
   fetchPage: (from: number, to: number) => Promise<{
@@ -24,7 +25,7 @@ export async function getAdminReports(): Promise<
 > {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية عرض التقارير الإدارية.' }
   }
 

@@ -1,6 +1,7 @@
 'use server'
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export interface ManagedUser {
   id: string
@@ -15,7 +16,7 @@ export interface ManagedUser {
 export async function getAllUsers(): Promise<{ users: ManagedUser[] } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية عرض المستخدمين.' }
   }
 

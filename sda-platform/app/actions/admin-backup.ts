@@ -1,6 +1,7 @@
 'use server'
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export interface AdminBackup {
   exported_at: string
@@ -33,7 +34,7 @@ export async function exportAdminBackup(): Promise<
 > {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية تصدير النسخة الاحتياطية.' }
   }
 

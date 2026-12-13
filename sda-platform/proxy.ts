@@ -12,7 +12,7 @@ function decodeBase64Url(value: string) {
 }
 
 async function hasValidModuleCookie(token: string | undefined, expectedModule: 'archive' | 'hr' | 'projects') {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const secret = process.env.MODULE_TOKEN_SECRET
   if (!secret || !token) return false
 
   const [payload, signature, extra] = token.split('.')
@@ -48,7 +48,7 @@ async function hasValidModuleCookie(token: string | undefined, expectedModule: '
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const hasPlatformSession = request.cookies.getAll().some(({ name }) => (
     name.startsWith('sb-wwkqubtedygxwmjhhoza-auth-token')

@@ -2,18 +2,12 @@
 
 import { logAction } from './log-action'
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
-
-const allowedRoles = ['president', 'admin_manager', 'it_manager', 'employee'] as const
-type ManagedRole = (typeof allowedRoles)[number]
-
-function isManagedRole(role: string): role is ManagedRole {
-  return allowedRoles.some((allowedRole) => allowedRole === role)
-}
+import { ADMIN_ROLES, hasAnyRole, MANAGEABLE_ROLES } from '@/lib/rbac'
 
 async function getManagerClient() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية إدارة المستخدمين.' }
   }
   const adminResult = createSupabaseAdminClient()
@@ -31,7 +25,7 @@ export async function updateUserRole(
 ): Promise<{ success: true; warning?: string } | { error: string }> {
   const context = await getManagerClient()
   if ('error' in context) return context
-  if (!isUuid(userId) || !isManagedRole(role)) return { error: 'بيانات الدور أو المستخدم غير صالحة.' }
+  if (!isUuid(userId) || !hasAnyRole(role, MANAGEABLE_ROLES)) return { error: 'بيانات الدور أو المستخدم غير صالحة.' }
   if (userId === context.actor.id) return { error: 'لا يمكنك تغيير صلاحية حسابك الحالي.' }
 
   const { error } = await context.client.from('profiles').update({ role }).eq('id', userId)

@@ -28,6 +28,7 @@ export default function LoginPage() {
 
   return (
     <main
+      data-module="portal"
       dir="rtl"
       className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-emerald-950 to-black p-4 font-sans sm:p-8"
       style={{
@@ -57,7 +58,8 @@ export default function LoginPage() {
             </div>
           </div>
           <div>
-            <label htmlFor="login-password" className="mb-2 block text-sm font-semibold text-slate-200">كلمة المرور</label>
+            <label htmlFor="login-password
+            " className="mb-2 block text-sm font-semibold text-slate-200">كلمة المرور</label>
             <div className="relative">
               <KeyRound size={18} aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
               <input id="login-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3.5 pl-11 text-left text-white outline-none transition-all duration-300 placeholder:text-gray-400 focus:border-emerald-300/70 focus:ring-2 focus:ring-emerald-300/20" dir="ltr" />

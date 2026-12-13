@@ -4,6 +4,7 @@ import { getAuthenticatedActor, createSupabaseAdminClient } from '@/app/actions/
 import { getHrEmployeeId } from '@/app/actions/hr-session'
 import type { DepartmentWithManager } from '@/types/department'
 import { getPromotionEligibilityDate } from './promotion-eligibility'
+import { PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export interface EmployeeDashboardRecord {
   id: string
@@ -82,7 +83,7 @@ export async function deleteEmployee(
 
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     return { error: 'ليس لديك صلاحية حذف بيانات الموظفين.' }
   }
 

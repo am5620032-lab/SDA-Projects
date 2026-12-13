@@ -2,13 +2,12 @@
 
 import { revalidatePath } from 'next/cache'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
-
-const authorizedRoles = ['president', 'vice_president', 'admin_manager', 'it_manager']
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 
 async function getContractsContext() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!authorizedRoles.includes(actorResult.actor.role)) return { error: 'ليس لديك صلاحية الوصول إلى العقود.' }
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) return { error: 'ليس لديك صلاحية الوصول إلى العقود.' }
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
   return { client: adminResult.client }
@@ -55,7 +54,7 @@ export async function getContracts(): Promise<{ rows: ContractRow[] } | { error:
 export async function createContract(formData: FormData): Promise<{ success: true } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'يقتصر تسجيل العقود على مديري النظام.' }
   }
   const adminResult = createSupabaseAdminClient()

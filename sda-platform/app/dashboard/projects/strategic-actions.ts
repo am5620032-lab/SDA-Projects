@@ -3,14 +3,14 @@
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, ROLES, hasAnyRole } from '@/lib/rbac'
 
-const authorizedRoles = ['president', 'vice_president', 'admin_manager', 'it_manager']
 const photoBucket = 'project-field-photos'
 
 async function getStrategicClient() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!authorizedRoles.includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     return { error: 'ليس لديك صلاحية الوصول إلى منظومة المشروعات.' }
   }
   const adminResult = createSupabaseAdminClient()
@@ -347,7 +347,7 @@ export async function getInvestments(): Promise<{ rows: InvestmentRow[] } | { er
 export async function createInvestment(formData: FormData): Promise<{ success: true } | { error: string }> {
   const context = await getStrategicClient()
   if ('error' in context) return context
-  if (!['admin_manager', 'it_manager'].includes(context.actor.role)) {
+  if (!hasAnyRole(context.actor.role, ADMIN_ROLES)) {
     return { error: 'يقتصر إضافة الفرص الاستثمارية على مديري النظام.' }
   }
 
@@ -387,7 +387,7 @@ export async function getMineralResources(): Promise<{ rows: MineralResourceRow[
     .order('resource_name')
   if (error) return { error: `تعذر جلب الموارد المعدنية: ${error.message}` }
 
-  const mayViewRestricted = ['it_manager', 'president'].includes(context.actor.role)
+  const mayViewRestricted = hasAnyRole(context.actor.role, [ROLES.itManager, ROLES.president])
   const rows = (data ?? []).filter((resource) => {
     const restrictedResource = resource.resource_name.toLocaleLowerCase('ar').includes('يورانيوم')
     const classifiedSecret = resource.classification === 'سري'

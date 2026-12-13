@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 import { projectPriorities, projectSectors, projectStatuses } from './project-options'
 
 export interface DevelopmentProject {
@@ -127,7 +128,7 @@ const emptyStats: ProjectStats = {
 async function getAuthorizedAdminClient() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     return { error: 'ليس لديك صلاحية الوصول إلى منظومة المشروعات.' }
   }
   const adminResult = createSupabaseAdminClient()
@@ -142,7 +143,7 @@ function isValidChoice(value: string, choices: readonly string[]): boolean {
 async function getProjectManagerContext() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'يقتصر التحقق الميداني على مديري النظام.' }
   }
   const adminResult = createSupabaseAdminClient()

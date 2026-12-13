@@ -2,8 +2,8 @@
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
 import type { Department, DepartmentWithManager, OrganizationEmployee } from '@/types/department'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
-const editableRoles = ['admin_manager', 'it_manager']
 const departmentTypes = ['إدارة', 'مكتب', 'قسم']
 
 type DepartmentInput = Pick<Department, 'name' | 'type' | 'parent_id' | 'manager_id'>
@@ -12,7 +12,7 @@ type ActionResult = { success: true } | { error: string }
 async function getAuthorizedClient(requireEditor = false) {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (requireEditor && !editableRoles.includes(actorResult.actor.role)) {
+  if (requireEditor && !hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية تعديل الهيكل التنظيمي.' }
   }
 

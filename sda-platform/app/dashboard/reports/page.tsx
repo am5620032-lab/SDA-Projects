@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAdminReports } from '@/app/actions/admin-reports'
 import { emptyAdminReportsData } from '@/app/actions/admin-reports-types'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export default async function ReportsPage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) redirect('/dashboard')
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) redirect('/dashboard')
 
   let data = emptyAdminReportsData
   try {

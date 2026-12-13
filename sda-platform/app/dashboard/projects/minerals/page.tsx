@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { PROJECTS_ALLOWED_ROLES, ROLES, hasAnyRole } from '@/lib/rbac'
 import { CircleAlert, ShieldCheck } from 'lucide-react'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import EmptyState from '@/components/projects/EmptyState'
@@ -12,13 +13,13 @@ export const dynamic = 'force-dynamic'
 export default async function MineralResourcesPage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     redirect('/dashboard')
   }
 
   const result = await getMineralResources()
   const rows = 'rows' in result ? result.rows : []
-  const hasRestrictedAccess = ['president', 'it_manager'].includes(actorResult.actor.role)
+  const hasRestrictedAccess = hasAnyRole(actorResult.actor.role, [ROLES.president, ROLES.itManager])
   return (
     <main dir="rtl" className="min-h-full bg-[#0F172A] p-5 text-white md:p-8">
       <div className="mx-auto max-w-[1400px]">

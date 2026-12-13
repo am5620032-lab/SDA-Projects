@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import SectorHero from '@/components/projects/SectorHero'
 import SectorStats from '@/components/projects/SectorStats'
@@ -12,7 +13,7 @@ export const dynamic = 'force-dynamic'
 export default async function InvestmentOpportunitiesPage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     redirect('/dashboard')
   }
   const [result, investmentsResult] = await Promise.all([getInvestmentOpportunities(), getInvestments()])
@@ -41,7 +42,7 @@ export default async function InvestmentOpportunitiesPage() {
       </div>
       <InvestmentsCatalog
         rows={investmentRows}
-        canManage={['admin_manager', 'it_manager'].includes(actorResult.actor.role)}
+        canManage={hasAnyRole(actorResult.actor.role, ADMIN_ROLES)}
         initialError={'error' in investmentsResult ? investmentsResult.error : ''}
       />
       <InvestmentsWorkspace

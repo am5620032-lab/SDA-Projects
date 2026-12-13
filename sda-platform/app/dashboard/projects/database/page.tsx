@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import { getProjects } from '../actions'
 import ProjectsCommandCenter from '../projects-command-center'
@@ -8,7 +9,7 @@ export const dynamic = 'force-dynamic'
 export default async function ProjectsDatabasePage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     redirect('/dashboard')
   }
 
@@ -17,7 +18,7 @@ export default async function ProjectsDatabasePage() {
     <ProjectsCommandCenter
       initialProjects={'projects' in result ? result.projects : []}
       initialStats={null}
-      canVerify={['admin_manager', 'it_manager'].includes(actorResult.actor.role)}
+      canVerify={hasAnyRole(actorResult.actor.role, ADMIN_ROLES)}
       initialError={'error' in result ? result.error : ''}
       view="database"
     />

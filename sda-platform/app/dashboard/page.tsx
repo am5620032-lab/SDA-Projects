@@ -5,6 +5,7 @@ import { Archive, Building2, CalendarDays, LogOut, UsersRound } from 'lucide-rea
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/utils/supabase/client'
+import { PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('جاري التحميل...')
@@ -72,10 +73,10 @@ export default function Dashboard() {
       iconClass: 'border border-violet-300/20 bg-violet-400/10 text-violet-300 shadow-lg shadow-violet-500/10',
     },
   ].filter((system) => !('featured' in system && system.featured)
-    || ['president', 'vice_president', 'admin_manager', 'it_manager'].includes(userRole))
+    || hasAnyRole(userRole, PROJECTS_ALLOWED_ROLES))
 
   return (
-    <main dir="rtl" className="relative min-h-screen overflow-hidden bg-slate-950 p-4 font-sans text-white md:p-8">
+    <main data-module="portal" dir="rtl" className="relative min-h-screen overflow-hidden bg-slate-950 p-4 font-sans text-white md:p-8">
       <div className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-48 -left-32 h-[30rem] w-[30rem] rounded-full bg-blue-500/10 blur-3xl" />
       <div className="mx-auto max-w-6xl">

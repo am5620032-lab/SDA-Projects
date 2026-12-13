@@ -26,19 +26,23 @@ export default async function ArchiveDashboard() {
     : departmentResult.error ?? ''
   if ('error' in initialData) {
     return (
-      <ArchiveClient
-        initialData={null}
-        initialError={initialError}
-        departments={departmentResult.departments}
-      />
+      <div data-module="archive">
+        <ArchiveClient
+          initialData={null}
+          initialError={initialError}
+          departments={departmentResult.departments}
+        />
+      </div>
     )
   }
 
   return (
-    <ArchiveClient
-      initialData={initialData}
-      initialError={initialError}
-      departments={departmentResult.departments}
-    />
+    <div data-module="archive">
+      <ArchiveClient
+        initialData={initialData}
+        initialError={initialError}
+        departments={departmentResult.departments}
+      />
+    </div>
   )
 }

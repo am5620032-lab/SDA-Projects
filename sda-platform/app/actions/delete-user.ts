@@ -2,11 +2,12 @@
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
 import { logAction } from './log-action'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export async function deleteUser(id: string): Promise<{ success: true; warning?: string } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية حذف المستخدمين.' }
   }
   if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {

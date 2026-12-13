@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import { getProjects } from '../actions'
 import { getFieldVisits } from '../strategic-actions'
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic'
 export default async function FieldVisitsPage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) redirect('/dashboard')
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) redirect('/dashboard')
 
   const [visitsResult, projectsResult] = await Promise.all([getFieldVisits(), getProjects()])
   const errors = [

@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
 import { getModuleAccessData } from '@/app/dashboard/settings/modules/actions'
 import UsersClient from './users-client'
@@ -33,7 +34,7 @@ export default async function UsersPage() {
     .single()
 
   if (profileError) throw new Error(`تعذر التحقق من صلاحية المستخدم: ${profileError.message}`)
-  if (!['it_manager', 'admin_manager'].includes(profile?.role ?? '')) redirect('/dashboard')
+  if (!hasAnyRole(profile?.role, ADMIN_ROLES)) redirect('/dashboard')
 
   const moduleAccessResult = await getModuleAccessData()
   if ('error' in moduleAccessResult) throw new Error(moduleAccessResult.error)

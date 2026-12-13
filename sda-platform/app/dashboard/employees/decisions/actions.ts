@@ -3,8 +3,8 @@
 import { createSupabaseAdminClient, getAuthenticatedActor, type AdminDatabase } from '@/app/actions/server-auth'
 import { logAction } from '@/app/actions/log-action'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
-const authorizedRoles = ['it_manager', 'admin_manager']
 const decisionTargets = {
   appointment: { column: 'employment_status', value: 'on_duty' },
   promotion: { column: 'grade' },
@@ -46,7 +46,7 @@ type AdminContext = { client: SupabaseClient<AdminDatabase> } | { error: string 
 async function getAuthorizedContext(): Promise<AdminContext> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!authorizedRoles.includes(actorResult.actor.role)) return { error: 'ليس لديك صلاحية إصدار القرارات الإدارية.' }
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) return { error: 'ليس لديك صلاحية إصدار القرارات الإدارية.' }
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
   return { client: adminResult.client }

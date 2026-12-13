@@ -9,6 +9,7 @@ import {
   createModuleAccessToken,
   type ModuleName,
 } from '@/app/archive/module-auth'
+import { hasAnyRole, PROJECTS_ALLOWED_ROLES } from '@/lib/rbac'
 
 export type { ModuleName } from '@/app/archive/module-auth'
 
@@ -27,7 +28,7 @@ export async function moduleLogin(
   if ('error' in actorResult) return { error: 'سجّل الدخول إلى المنصة بالبريد الإلكتروني أولاً.' }
   if (
     moduleName === 'projects'
-    && !['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)
+    && !hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)
   ) return { error: 'ليس لديك صلاحية الدخول إلى منظومة المشروعات.' }
 
   const normalizedUsername = username.trim().toLowerCase()

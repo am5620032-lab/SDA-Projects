@@ -2,6 +2,7 @@
 
 import bcrypt from 'bcryptjs'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export type ModuleName = 'archive' | 'hr' | 'projects'
 
@@ -28,7 +29,7 @@ type ActionResult = { success: true } | { error: string }
 async function getAdminClient() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية إدارة حسابات المنظومات.' }
   }
 

@@ -18,7 +18,7 @@ export interface ModuleAccessClaims {
 }
 
 function getSigningSecret() {
-  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  const secret = process.env.MODULE_TOKEN_SECRET
   if (!secret) throw new Error('إعداد مفتاح توقيع جلسات المنظومات مفقود على الخادم.')
   return secret
 }

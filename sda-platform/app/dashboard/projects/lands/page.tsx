@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { PROJECTS_ALLOWED_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import { getAgriculturalLands } from '../strategic-actions'
 import LandsWorkspace from './lands-workspace'
@@ -12,7 +13,7 @@ export default async function AgriculturalLandsPage({
 }) {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['president', 'vice_president', 'admin_manager', 'it_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, PROJECTS_ALLOWED_ROLES)) {
     redirect('/dashboard')
   }
   const { municipality = '' } = await searchParams

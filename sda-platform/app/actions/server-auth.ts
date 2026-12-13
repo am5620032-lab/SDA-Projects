@@ -5,21 +5,22 @@ import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
+import type { Role } from '@/lib/rbac'
 
 export interface AuthenticatedActor {
   id: string
   email: string | null
   fullName: string
-  role: string
+  role: Role | (string & {})
 }
 
 export interface AdminDatabase {
   public: {
     Tables: {
       profiles: {
-        Row: { id: string; full_name: string | null; role: string }
-        Insert: { id: string; full_name?: string | null; role: string }
-        Update: { id?: string; full_name?: string | null; role?: string }
+        Row: { id: string; full_name: string | null; role: Role | (string & {}) }
+        Insert: { id: string; full_name?: string | null; role: Role | (string & {}) }
+        Update: { id?: string; full_name?: string | null; role?: Role | (string & {}) }
         Relationships: []
       }
       system_settings: {
@@ -157,17 +158,33 @@ export interface AdminDatabase {
           full_name: string
           employee_number?: string | null
           national_id?: string | null
+          work_start_date?: string | null
+          birth_date?: string | null
           birth_place?: string | null
           nationality?: string | null
           social_status?: string | null
           gender?: string | null
-          address?: string | null
-          email?: string | null
+          qualification?: string | null
+          major?: string | null
+          university?: string | null
+          hire_date?: string | null
           job_title?: string | null
           department?: string | null
+          grade?: string | null
           category?: string | null
           rank?: string | null
           last_promotion_date?: string | null
+          basic_salary?: number | null
+          variable_salary?: number | null
+          phone?: string | null
+          address?: string | null
+          email?: string | null
+          employment_status?: string | null
+          delegation_entity?: string | null
+          branch?: string | null
+          job_type?: string | null
+          notes?: string | null
+          photo_url?: string | null
           delegation_start_date?: string | null
           delegation_end_date?: string | null
           leave_balance?: number | null
@@ -1214,6 +1231,85 @@ export interface AdminDatabase {
           created_at?: string
         }
         Relationships: []
+      }
+      promotions: {
+        Row: {
+          id: string
+          employee_id: string
+          old_grade: string | null
+          new_grade: string
+          promotion_date: string
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          employee_id: string
+          old_grade?: string | null
+          new_grade: string
+          promotion_date: string
+          notes?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          employee_id?: string
+          old_grade?: string | null
+          new_grade?: string
+          promotion_date?: string
+          notes?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'promotions_employee_id_fkey'
+            columns: ['employee_id']
+            isOneToOne: false
+            referencedRelation: 'employees'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      custody: {
+        Row: {
+          id: string
+          employee_id: string
+          asset_name: string
+          description: string | null
+          delivery_date: string
+          return_date: string | null
+          status: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          employee_id: string
+          asset_name: string
+          description?: string | null
+          delivery_date: string
+          return_date?: string | null
+          status?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          employee_id?: string
+          asset_name?: string
+          description?: string | null
+          delivery_date?: string
+          return_date?: string | null
+          status?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'custody_employee_id_fkey'
+            columns: ['employee_id']
+            isOneToOne: false
+            referencedRelation: 'employees'
+            referencedColumns: ['id']
+          },
+        ]
       }
     }
     Views: Record<string, never>

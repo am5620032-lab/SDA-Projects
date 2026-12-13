@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 export interface SystemSettingsInput {
   id: string
@@ -17,7 +18,7 @@ export async function updateSystemSettings(
 ): Promise<{ success: true } | { error: string }> {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) return actorResult
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) {
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) {
     return { error: 'ليس لديك صلاحية تعديل إعدادات النظام.' }
   }
 

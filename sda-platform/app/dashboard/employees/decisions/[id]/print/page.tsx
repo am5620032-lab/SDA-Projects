@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import { getDecisionForPrint } from '../../actions'
 import PrintButton from './print-button'
@@ -17,7 +18,7 @@ const decisionLabels: Record<string, string> = {
 export default async function PrintDecisionPage({ params }: { params: Promise<{ id: string }> }) {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) redirect('/dashboard/employees')
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) redirect('/dashboard/employees')
 
   const { id } = await params
   const result = await getDecisionForPrint(id)

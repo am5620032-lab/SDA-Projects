@@ -1,9 +1,7 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { createClient } from '@/utils/supabase/client'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Printer, X } from 'lucide-react'
-import { logAction } from '@/app/actions/log-action'
 import { deleteEmployee, getEmployeesDashboardData } from '@/app/dashboard/employees/actions'
 import { toast } from 'sonner'
 import type {
@@ -11,6 +9,12 @@ import type {
   EmployeeDashboardRecord as Employee,
 } from '@/app/dashboard/employees/actions'
 import type { DepartmentWithManager } from '@/types/department'
+import {
+  deleteEmployeeAvatar,
+  importEmployeesBatch,
+  saveEmployeeRecord,
+  uploadEmployeeAvatar,
+} from '@/app/dashboard/employees/mutations'
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([])
@@ -54,8 +58,6 @@ export default function EmployeesPage() {
     department_id: '', direct_manager_id: '',
     job_type: 'دائم', notes: '', photo_url: '', delegation_start_date: '', delegation_end_date: ''
   })
-
-  const supabase = useMemo(() => createClient(), [])
 
   const fetchEmployees = useCallback(async () => {
     setDashboardError('')
@@ -139,16 +141,11 @@ export default function EmployeesPage() {
 
     setUploading(true)
     try {
-      const extension = file.name.split('.').pop()?.replace(/[^a-zA-Z0-9]/g, '') || 'image'
-      const filePath = `${crypto.randomUUID()}.${extension}`
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file, { contentType: file.type, upsert: false })
-
-      if (uploadError) throw uploadError
-
-      const { data } = supabase.storage.from('avatars').getPublicUrl(filePath)
-      setFormData((current) => ({ ...current, photo_url: data.publicUrl }))
+      const formDataPayload = new FormData()
+      formDataPayload.set('file', file)
+      const result = await uploadEmployeeAvatar(formDataPayload)
+      if ('error' in result) throw new Error(result.error)
+      setFormData((current) => ({ ...current, photo_url: result.publicUrl }))
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر رفع الصورة.'
       alert(`حدث خطأ أثناء رفع الصورة: ${message}`)
@@ -162,48 +159,18 @@ export default function EmployeesPage() {
     const photoUrl = formData.photo_url
     if (!photoUrl || !window.confirm('هل تريد حذف الصورة الشخصية؟')) return
 
-    let filePath: string
-    try {
-      const url = new URL(photoUrl)
-      const bucketPath = '/storage/v1/object/public/avatars/'
-      const bucketPathIndex = url.pathname.indexOf(bucketPath)
-      if (bucketPathIndex < 0) throw new Error('رابط الصورة لا يعود إلى مخزن الصور avatars.')
-      filePath = decodeURIComponent(url.pathname.slice(bucketPathIndex + bucketPath.length))
-      if (!filePath) throw new Error('تعذر تحديد مسار الصورة في مخزن الصور.')
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'رابط الصورة غير صالح.'
-      alert(`تعذر حذف الصورة: ${message}`)
-      return
-    }
-
     setUploading(true)
     try {
-      if (editingId) {
-        const { error: updateError } = await supabase
-          .from('employees')
-          .update({ photo_url: null })
-          .eq('id', editingId)
-        if (updateError) throw updateError
-      }
+      const result = await deleteEmployeeAvatar(photoUrl, editingId)
+      if ('error' in result) throw new Error(result.error)
 
       setFormData((current) => ({ ...current, photo_url: '' }))
       if (editingId) {
         setEmployees((current) => current.map((employee) =>
           employee.id === editingId ? { ...employee, photo_url: null } : employee
         ))
-        try {
-          const auditResult = await logAction('update', `حذف الصورة الشخصية للموظف: ${employees.find((employee) => employee.id === editingId)?.full_name ?? editingId}`)
-          if ('error' in auditResult) alert(`تم حذف الصورة، لكن تعذر تسجيل الحركة: ${auditResult.error}`)
-        } catch (auditError) {
-          console.error('Failed to audit employee photo deletion:', auditError)
-          alert('تم حذف الصورة، لكن تعذر تسجيل الحركة في سجل المراقبة.')
-        }
       }
-
-      const { error: removeError } = await supabase.storage.from('avatars').remove([filePath])
-      if (removeError) {
-        alert(`تم حذف ارتباط الصورة من بيانات الموظف، لكن تعذر حذف الملف من التخزين: ${removeError.message}`)
-      }
+      if (result.warning) alert(result.warning)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'تعذر حذف الصورة.'
       alert(`حدث خطأ أثناء حذف الصورة: ${message}`)
@@ -219,54 +186,27 @@ export default function EmployeesPage() {
       ...formData, 
       basic_salary: parseFloat(formData.basic_salary) || 0, 
       variable_salary: parseFloat(formData.variable_salary) || 0,
-      birth_date: formData.birth_date === '' ? null : formData.birth_date,
-      last_promotion_date: formData.last_promotion_date || null,
-      hire_date: formData.hire_date === '' ? null : formData.hire_date,
-      work_start_date: formData.work_start_date || null,
+      birth_date: formData.birth_date,
+      last_promotion_date: formData.last_promotion_date,
+      hire_date: formData.hire_date,
+      work_start_date: formData.work_start_date,
       delegation_start_date: ['delegated', 'seconded'].includes(formData.employment_status)
-        ? formData.delegation_start_date || null
-        : null,
+        ? formData.delegation_start_date
+        : '',
       delegation_end_date: ['delegated', 'seconded'].includes(formData.employment_status)
-        ? formData.delegation_end_date || null
-        : null,
-      department_id: formData.department_id || null,
-      direct_manager_id: formData.direct_manager_id || null,
+        ? formData.delegation_end_date
+        : '',
+      department_id: formData.department_id,
+      direct_manager_id: formData.direct_manager_id,
     };
 
-    let saveError: { code: string; message: string } | null = null
-    if (editingId) {
-      const { error } = await supabase.from('employees').update(dataToSave).eq('id', editingId)
-      saveError = error
-    } else {
-      const newEmployeeData = Object.fromEntries(
-        Object.entries(dataToSave).filter(([field]) => field !== 'employee_number'),
-      )
-      const { error } = await supabase.from('employees').insert([newEmployeeData])
-      saveError = error
-    }
-    if (saveError) {
-      if (saveError.code === '23505') {
-        alert('الرقم الوطني مسجل بالفعل لموظف آخر.')
-        setLoading(false)
-        return
-      }
-      alert(`تعذر حفظ بيانات الموظف: ${saveError.message}`)
+    const result = await saveEmployeeRecord(dataToSave, editingId)
+    if ('error' in result) {
+      alert(result.error)
       setLoading(false)
       return
     }
 
-    try {
-      const auditResult = await logAction(
-        editingId ? 'update' : 'add',
-        `${editingId ? 'تعديل' : 'إضافة'} بيانات الموظف: ${formData.full_name.trim()}`,
-      )
-      if ('error' in auditResult) {
-        alert(`تم حفظ بيانات الموظف، لكن تعذر تسجيل الحركة: ${auditResult.error}`)
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'تعذر تسجيل الحركة.'
-      alert(`تم حفظ بيانات الموظف، لكن تعذر تسجيل الحركة: ${message}`)
-    }
     setIsModalOpen(false)
     setLoading(false)
     await fetchEmployees()
@@ -368,25 +308,11 @@ export default function EmployeesPage() {
 
       if (employeesToImport.length === 0) throw new Error('لم يتم العثور على موظفين صالحين للاستيراد.')
 
-      for (let start = 0; start < employeesToImport.length; start += 100) {
-        const batch = employeesToImport.slice(start, start + 100)
-        const { error } = await supabase.from('employees').insert(batch)
-        if (error) {
-          throw new Error(`تعذر إدخال الدفعة بعد استيراد ${importedCount} من ${employeesToImport.length} موظفًا: ${error.message}`)
-        }
-        importedCount += batch.length
-      }
+      const result = await importEmployeesBatch(employeesToImport)
+      if ('error' in result) throw new Error(result.error)
 
-      let auditWarning = ''
-      try {
-        const auditResult = await logAction('add', `استيراد دفعي لبيانات ${importedCount} موظفًا`)
-        if ('error' in auditResult) auditWarning = ` تعذر تسجيل الحركة: ${auditResult.error}`
-      } catch (error) {
-        const message = error instanceof Error ? error.message : 'تعذر تسجيل الحركة.'
-        auditWarning = ` تعذر تسجيل الحركة: ${message}`
-      }
-
-      setImportMessage(`تم استيراد ${importedCount} موظفًا بنجاح.${auditWarning}`)
+      importedCount = result.importedCount
+      setImportMessage(`تم استيراد ${importedCount} موظفًا بنجاح.`)
       setIsImportModalOpen(false)
       setImportFile(null)
       await fetchEmployees()
@@ -504,7 +430,7 @@ export default function EmployeesPage() {
   }
 
   return (
-    <main dir="rtl" className="min-h-screen bg-slate-50 p-4 font-sans md:p-8">
+    <main data-module="employees" dir="rtl" className="min-h-screen bg-slate-50 p-4 font-sans md:p-8">
       <div className="mx-auto max-w-[1400px]">
         <header className="mb-6 flex items-center justify-between rounded-xl border-r-8 border-[#157A3F] bg-white p-6 shadow-sm">
           <div className="flex items-center gap-4">

@@ -10,6 +10,7 @@ import { deleteUser } from '@/app/actions/delete-user'
 import { getAllUsers, type ManagedUser } from '@/app/actions/get-all-users'
 import { getAuditLogs, type AuditLog } from '@/app/actions/get-audit-logs'
 import { adminUpdatePassword, setUserBanned, updateUserRole } from '@/app/actions/manage-user'
+import type { Role } from '@/lib/rbac'
 import {
   createModuleAccess,
   type ModuleAccount,
@@ -17,7 +18,7 @@ import {
   type ModuleName,
 } from '@/app/dashboard/settings/modules/actions'
 
-type UserRole = 'president' | 'vice_president' | 'admin_manager' | 'employee'
+type UserRole = Role
 
 const roleLabels: Record<string, string> = {
   president: 'رئيس',
@@ -529,10 +530,11 @@ export default function UsersClient({
               >
                 <option value="" disabled>اختر الدور</option>
                 <option value="president">رئيس</option>
+                <option value="vice_president">نائب الرئيس</option>
                 <option value="admin_manager">مدير إداري</option>
                 <option value="it_manager">مدير تقنية المعلومات</option>
                 <option value="employee">موظف</option>
-                {roleUser.role && !['president', 'admin_manager', 'it_manager', 'employee'].includes(roleUser.role) && (
+                {roleUser.role && !['president', 'vice_president', 'admin_manager', 'it_manager', 'employee'].includes(roleUser.role) && (
                   <option value={roleUser.role}>{roleLabels[roleUser.role] ?? roleUser.role} (الدور الحالي)</option>
                 )}
               </select>
@@ -577,6 +579,7 @@ export default function UsersClient({
                     <option value="president">رئيس</option>
                     <option value="vice_president">نائب الرئيس</option>
                     <option value="admin_manager">مدير إداري</option>
+                    <option value="it_manager">مدير تقنية المعلومات</option>
                     <option value="employee">موظف</option>
                   </select>
                 </div>

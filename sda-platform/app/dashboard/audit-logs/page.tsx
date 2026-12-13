@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import { getAuditLogs, type AuditLog } from '@/app/actions/get-audit-logs'
 import { getAuthenticatedActor } from '@/app/actions/server-auth'
 import AuditLogsClient from './audit-logs-client'
@@ -6,7 +7,7 @@ import AuditLogsClient from './audit-logs-client'
 export default async function AuditLogsPage() {
   const actorResult = await getAuthenticatedActor()
   if ('error' in actorResult) redirect('/login')
-  if (!['it_manager', 'admin_manager'].includes(actorResult.actor.role)) redirect('/dashboard')
+  if (!hasAnyRole(actorResult.actor.role, ADMIN_ROLES)) redirect('/dashboard')
 
   let logs: AuditLog[] = []
   try {
