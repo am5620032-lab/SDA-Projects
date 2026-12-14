@@ -2,18 +2,18 @@ import Link from 'next/link'
 
 export default function Home() {
   return (
-    <main dir="rtl" className="flex min-h-screen flex-col items-center justify-center bg-slate-50 p-8 font-sans">
-      <div className="bg-white p-10 rounded-2xl shadow-xl text-center max-w-2xl w-full border-t-8 border-[#6d28d9]">
+    <main data-module="portal" dir="rtl" className="flex min-h-screen flex-col items-center justify-center p-8 font-sans">
+      <div className="app-glass-card w-full max-w-2xl rounded-2xl border-t-8 border-teal-300 p-10 text-center">
         <div className="mb-6 flex justify-center">
-          <div className="h-32 w-32 bg-white rounded-full flex items-center justify-center border-4 border-[#6d28d9] shadow-md overflow-hidden relative p-2">
+          <div className="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border-4 border-teal-200 bg-white p-2 shadow-md">
             <img src="/logo.jpg" alt="شعار الجهاز" className="w-full h-full object-contain" />
           </div>
         </div>
-        <h1 className="text-3xl font-bold text-[#6d28d9] mb-2 whitespace-nowrap">
+        <h1 className="mb-2 whitespace-nowrap text-3xl font-bold">
           جهاز تنمية وتطوير الجنوب
         </h1>
-        <p className="text-[#F4B41A] font-semibold mb-8">Southern Development Authority</p>
-        <Link href="/login" className="block bg-[#6d28d9] hover:bg-[#5b21b6] text-white font-bold py-3 px-8 rounded-lg w-full transition-all duration-300 text-center">
+        <p className="mb-8 font-semibold text-teal-200">Southern Development Authority</p>
+        <Link href="/login" className="block w-full rounded-lg bg-teal-700 px-8 py-3 text-center font-bold text-white transition-all duration-300 hover:bg-teal-600">
           تسجيل الدخول
         </Link>
       </div>

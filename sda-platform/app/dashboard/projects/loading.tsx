@@ -1,6 +1,6 @@
 export default function ProjectsLoading() {
   return (
-    <main dir="rtl" className="min-h-screen bg-slate-950 p-4 text-white md:p-8">
+    <main dir="rtl" className="min-h-screen bg-transparent p-4 text-white md:p-8">
       <div className="mx-auto max-w-7xl">
         <p role="status" className="mb-5 text-center text-slate-300">جاري تجهيز مركز المشروعات...</p>
         <div className="mb-6 h-32 animate-pulse rounded-2xl bg-slate-800" />

@@ -357,7 +357,7 @@ export default function ProjectsCommandCenter({
   )
 
   return (
-    <main data-module="projects" dir="rtl" className="min-h-screen bg-[#0F172A] p-4 font-sans text-white md:p-7 xl:p-9">
+    <main data-module="projects" dir="rtl" className="min-h-screen bg-transparent p-4 font-sans text-white md:p-7 xl:p-9">
       <div className="mx-auto max-w-[1600px]">
         <header className="relative mb-6 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-l from-blue-950/70 via-slate-900 to-[#0c1724] p-6 shadow-2xl shadow-black/30 md:p-8">
           <div className="absolute -left-16 -top-24 h-72 w-72 rounded-full bg-blue-500/15 blur-3xl" />

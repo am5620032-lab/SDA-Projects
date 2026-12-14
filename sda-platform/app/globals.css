@@ -5,6 +5,78 @@
   --font-sans: "Cairo", Arial, sans-serif;
 }
 
+body {
+  background-color: #020617;
+  background-image:
+    linear-gradient(115deg, rgb(2 10 16 / 78%), rgb(3 23 25 / 68%)),
+    var(--app-background-image, url('/images/desert-background.jpg'));
+  background-position: center;
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+.app-login-page,
+.module-login-page {
+  background: transparent;
+}
+
+.app-glass-card {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 28 31 / 78%);
+  color: #f8fafc;
+  box-shadow: 0 25px 70px rgb(0 0 0 / 40%);
+  backdrop-filter: blur(20px);
+}
+
+.app-glass-card h1 {
+  color: #f8fafc;
+}
+
+.app-glass-card p {
+  color: #cbd5e1;
+}
+
+.module-login-card {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(8 28 31 / 76%);
+  color: #f8fafc;
+  box-shadow: 0 25px 70px rgb(0 0 0 / 45%);
+  backdrop-filter: blur(24px);
+}
+
+.module-login-card h1 {
+  color: #f8fafc;
+}
+
+.module-login-card p,
+.module-login-card label {
+  color: #cbd5e1;
+}
+
+.module-login-card p[role="alert"] {
+  color: #fecaca;
+}
+
+.module-login-card input {
+  border-color: rgb(255 255 255 / 16%);
+  background: rgb(2 6 23 / 48%);
+  color: #f8fafc;
+}
+
+.module-login-card input::placeholder {
+  color: #94a3b8;
+}
+
+.module-login-card > a {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 7%);
+  color: #e2e8f0;
+}
+
+.module-login-card > a:hover {
+  background: rgb(255 255 255 / 13%);
+}
+
 :root,
 [data-module="portal"] {
   --module-primary: #6d28d9;
@@ -294,6 +366,10 @@ textarea {
 }
 
 @media print {
+  body {
+    background: white !important;
+  }
+
   @page {
     size: A4;
     margin: 12mm;

@@ -76,7 +76,7 @@ export default function Dashboard() {
     || hasAnyRole(userRole, PROJECTS_ALLOWED_ROLES))
 
   return (
-    <main data-module="portal" dir="rtl" className="relative min-h-screen overflow-hidden bg-slate-950 p-4 font-sans text-white md:p-8">
+    <main data-module="portal" dir="rtl" className="relative min-h-screen overflow-hidden bg-transparent p-4 font-sans text-white md:p-8">
       <div className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-48 -left-32 h-[30rem] w-[30rem] rounded-full bg-blue-500/10 blur-3xl" />
       <div className="mx-auto max-w-6xl">

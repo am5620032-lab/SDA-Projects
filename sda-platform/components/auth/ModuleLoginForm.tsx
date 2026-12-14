@@ -45,8 +45,8 @@ export default function ModuleLoginForm({
   }
 
   return (
-    <main data-module={moduleName === 'hr' ? 'employees' : moduleName} dir="rtl" className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <section className="module-accent-border w-full max-w-md rounded-2xl border-t-8 bg-white p-8 shadow-lg">
+    <main data-module={moduleName === 'hr' ? 'employees' : moduleName} dir="rtl" className="module-login-page flex min-h-screen items-center justify-center p-4">
+      <section className="module-login-card module-accent-border w-full max-w-md rounded-2xl border-t-8 p-8">
         <div className="mb-6 text-center">
           <span className="module-accent-border module-accent-text mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-solid bg-white">
             <Icon size={32} aria-hidden="true" />

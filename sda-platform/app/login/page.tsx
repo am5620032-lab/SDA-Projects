@@ -30,12 +30,7 @@ export default function LoginPage() {
     <main
       data-module="portal"
       dir="rtl"
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-emerald-950 to-black p-4 font-sans sm:p-8"
-      style={{
-        backgroundImage: "linear-gradient(115deg, rgba(5, 20, 17, .9), rgba(8, 34, 30, .68)), url('https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=2400&q=85')",
-        backgroundPosition: 'center',
-        backgroundSize: 'cover',
-      }}
+      className="app-login-page relative flex min-h-screen items-center justify-center overflow-hidden p-4 font-sans sm:p-8"
     >
       <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-emerald-400/15 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -left-24 h-96 w-96 rounded-full bg-amber-300/10 blur-3xl" />

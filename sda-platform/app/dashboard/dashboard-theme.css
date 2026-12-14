@@ -1,6 +1,6 @@
 .dashboard-theme {
   min-height: 100vh;
-  background-color: #020617;
+  background-color: transparent;
   color: #e2e8f0;
   color-scheme: dark;
 }
@@ -12,7 +12,8 @@
 .dashboard-theme [class~="bg-slate-100"],
 .dashboard-theme [class~="bg-gray-200"],
 .dashboard-theme [class~="bg-slate-200"] {
-  background-color: #0f172a !important;
+  background-color: rgb(15 23 42 / 84%) !important;
+  backdrop-filter: blur(12px);
 }
 
 .dashboard-theme [class~="bg-amber-50"],
