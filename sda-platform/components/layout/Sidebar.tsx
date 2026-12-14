@@ -175,7 +175,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <div className={`sticky top-0 z-40 flex items-center justify-between border-b px-4 py-3 transition-colors md:hidden ${isDark ? 'border-white/10 bg-[#0b1624] text-white' : 'module-accent-text bg-white'}`} dir="rtl">
+      <div className={`app-glass-surface sticky top-0 z-40 flex items-center justify-between border-b px-4 py-3 text-white transition-colors md:hidden ${isDark ? 'border-white/10' : 'module-accent-text'}`} dir="rtl">
         <Link href="/dashboard" className={`font-bold ${isDark ? 'text-emerald-200' : 'text-[#157A3F]'}`}>بوابة المنظومات</Link>
         <button
           type="button"
@@ -187,7 +187,7 @@ export default function Sidebar() {
           {isMobileOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </div>
-      <aside dir="rtl" className={`sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-l p-4 shadow-xl backdrop-blur-md transition-colors md:flex ${isDark ? 'border-white/10 bg-slate-950/90 shadow-black/20' : 'border-gray-100 bg-white shadow-slate-900/5'}`}>
+      <aside dir="rtl" className={`app-glass-surface sticky top-0 hidden h-screen w-72 shrink-0 flex-col border-l p-4 text-slate-100 shadow-xl backdrop-blur-md transition-colors md:flex ${isDark ? 'border-white/10 shadow-black/20' : 'border-gray-100 shadow-slate-900/5'}`}>
         <Link href="/dashboard" className={`mb-6 flex items-center gap-3 border-b pb-5 ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
           <img src="/logo.jpg" alt="شعار الجهاز" className="h-10 w-auto object-contain" />
           <span className="module-accent-text font-bold">بوابة المنظومات</span>
@@ -196,7 +196,7 @@ export default function Sidebar() {
         {logoutControl}
       </aside>
       {isMobileOpen && (
-        <aside dir="rtl" className={`flex min-h-[calc(100vh-57px)] flex-col border-b p-4 shadow-sm backdrop-blur-md md:hidden ${isDark ? 'border-white/10 bg-slate-950/95' : 'bg-white'}`}>
+        <aside dir="rtl" className={`app-glass-surface flex min-h-[calc(100vh-57px)] flex-col border-b p-4 text-slate-100 shadow-sm backdrop-blur-md md:hidden ${isDark ? 'border-white/10' : 'border-gray-100'}`}>
           <nav aria-label="القائمة الرئيسية" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">{navigation}</nav>
           {logoutControl}
         </aside>

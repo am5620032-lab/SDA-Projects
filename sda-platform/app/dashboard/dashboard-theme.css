@@ -3,8 +3,17 @@
   background-color: transparent;
   color: #e2e8f0;
   color-scheme: dark;
+  --module-primary: #0d9488;
+  --module-primary-hover: #0f766e;
+  --module-interactive: #14b8a6;
+  --module-secondary: #d97706;
+  --module-secondary-highlight: #f59e0b;
+  --surface-glass: rgb(15 29 38 / 72%);
+  --surface-glass-strong: rgb(15 29 38 / 88%);
+  --surface-border: rgb(245 158 11 / 24%);
 }
 
+.dashboard-theme .app-glass-surface,
 .dashboard-theme [class~="bg-white"],
 .dashboard-theme [class~="bg-gray-50"],
 .dashboard-theme [class~="bg-slate-50"],
@@ -12,8 +21,16 @@
 .dashboard-theme [class~="bg-slate-100"],
 .dashboard-theme [class~="bg-gray-200"],
 .dashboard-theme [class~="bg-slate-200"] {
-  background-color: rgb(15 23 42 / 84%) !important;
+  background-color: var(--surface-glass) !important;
+  border-color: var(--surface-border);
   backdrop-filter: blur(12px);
+}
+
+.dashboard-theme main[class~="bg-slate-50"],
+.dashboard-theme main[class~="bg-slate-100"],
+.dashboard-theme main[class~="bg-slate-950"] {
+  background-color: transparent !important;
+  backdrop-filter: none;
 }
 
 .dashboard-theme [class~="bg-amber-50"],
@@ -195,8 +212,8 @@
 
 .dashboard-theme thead,
 .dashboard-theme thead th {
-  background-color: #1e293b !important;
-  color: #cbd5e1 !important;
+  background-color: var(--surface-glass-strong) !important;
+  color: #f8e7c2 !important;
 }
 
 .dashboard-theme tbody tr {
@@ -226,9 +243,9 @@
 .dashboard-theme input:focus,
 .dashboard-theme select:focus,
 .dashboard-theme textarea:focus {
-  border-color: #10b981 !important;
+  border-color: var(--module-interactive) !important;
   outline: none;
-  box-shadow: 0 0 0 2px rgb(16 185 129 / 0.25);
+  box-shadow: 0 0 0 2px rgb(20 184 166 / 0.25);
 }
 
 .dashboard-theme option {
@@ -285,7 +302,7 @@
 [data-module="projects"] [class~="border-blue-600"],
 [data-module="archive"] [class~="border-amber-600"],
 [data-module="employees"] [class~="border-amber-600"] {
-  border-color: var(--module-primary) !important;
+  border-color: var(--module-secondary-highlight) !important;
 }
 
 [data-module] [class~="text-[#157A3F]"],
@@ -298,13 +315,13 @@
 [data-module="archive"] [class~="text-amber-700"],
 [data-module="archive"] [class~="text-amber-800"],
 [data-module="archive"] [class~="text-[#157A3F]"] {
-  color: var(--module-primary) !important;
+  color: var(--module-secondary-highlight) !important;
 }
 
 [data-module] .module-active-link {
   background-color: rgb(15 23 42 / 0.78) !important;
-  color: var(--module-primary) !important;
-  box-shadow: inset 3px 0 0 var(--module-primary) !important;
+  color: var(--module-interactive) !important;
+  box-shadow: inset 3px 0 0 var(--module-secondary-highlight) !important;
 }
 
 [data-module="projects"] button[class~="bg-amber-300"]:hover,
@@ -330,33 +347,17 @@
   background-image: none !important;
 }
 
-/* Final module identity cascade. These rules intentionally come after generic theme overrides. */
-[data-module="portal"] {
-  --module-primary: #6d28d9;
-  --module-primary-hover: #5b21b6;
-  --module-soft-bg: #ede9fe;
-  --module-soft-border: #c4b5fd;
-}
-
-[data-module="projects"] {
-  --module-primary: #1d4ed8;
-  --module-primary-hover: #1e40af;
-  --module-soft-bg: #eef2ff;
-  --module-soft-border: #c7d2fe;
-}
-
-[data-module="employees"] {
-  --module-primary: #be123c;
-  --module-primary-hover: #9f1239;
-  --module-soft-bg: #fff1f2;
-  --module-soft-border: #fecdd3;
-}
-
-[data-module="archive"] {
-  --module-primary: #047857;
-  --module-primary-hover: #065f46;
-  --module-soft-bg: #ecfdf5;
-  --module-soft-border: #a7f3d0;
+[data-module] {
+  --module-primary: #0d9488;
+  --module-primary-hover: #0f766e;
+  --module-interactive: #14b8a6;
+  --module-secondary: #d97706;
+  --module-secondary-highlight: #f59e0b;
+  --module-soft-bg: rgb(245 158 11 / 12%);
+  --module-soft-border: rgb(245 158 11 / 34%);
+  --surface-glass: rgb(15 29 38 / 72%);
+  --surface-glass-strong: rgb(15 29 38 / 88%);
+  --surface-border: rgb(245 158 11 / 24%);
 }
 
 [data-module] [class~="module-primary-button"] {
@@ -373,7 +374,7 @@
 }
 
 [data-module] [class~="module-accent-text"] {
-  color: var(--module-primary) !important;
+  color: var(--module-interactive) !important;
 }
 
 [data-module="projects"] [class~="bg-blue-600"],
@@ -420,31 +421,31 @@
 [data-module="projects"] [class~="text-[#157A3F]"],
 [data-module="projects"] [class~="text-emerald-300"],
 [data-module="projects"] [class~="text-emerald-700"] {
-  color: var(--module-primary) !important;
+  color: var(--module-interactive) !important;
 }
 
 [data-module="employees"] [class~="text-[#157A3F]"],
 [data-module="employees"] [class~="text-emerald-300"],
 [data-module="employees"] [class~="text-emerald-700"] {
-  color: var(--module-primary) !important;
+  color: var(--module-interactive) !important;
 }
 
 [data-module="archive"] [class~="text-amber-700"],
 [data-module="archive"] [class~="text-amber-800"],
 [data-module="archive"] [class~="text-[#157A3F]"] {
-  color: var(--module-primary) !important;
+  color: var(--module-secondary-highlight) !important;
 }
 
 [data-module] [class~="border-[#157A3F]"],
 [data-module="projects"] [class~="border-blue-600"],
 [data-module="employees"] [class~="border-amber-600"],
 [data-module="archive"] [class~="border-amber-600"] {
-  border-color: var(--module-primary) !important;
+  border-color: var(--module-secondary-highlight) !important;
 }
 
 [data-module] input:focus,
 [data-module] select:focus,
 [data-module] textarea:focus {
-  border-color: var(--module-primary) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--module-primary) 28%, transparent) !important;
+  border-color: var(--module-interactive) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--module-interactive) 28%, transparent) !important;
 }

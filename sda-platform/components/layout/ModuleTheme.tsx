@@ -76,9 +76,12 @@ export default function ModuleTheme() {
       : pathname.startsWith('/dashboard/employees')
         || pathname.startsWith('/dashboard/leaves')
         || pathname.startsWith('/dashboard/attendance')
+        || pathname === '/hr'
         || pathname.startsWith('/hr/')
         ? 'employees'
-        : pathname.startsWith('/dashboard/archive') || pathname.startsWith('/archive/')
+        : pathname.startsWith('/dashboard/archive')
+          || pathname === '/archive'
+          || pathname.startsWith('/archive/')
           ? 'archive'
           : 'portal'
 
