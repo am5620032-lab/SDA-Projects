@@ -122,6 +122,12 @@ export default function Sidebar() {
     { href: '/dashboard/projects/health-education', label: 'التنمية الصحية والتعليمية', icon: HeartPulse },
     { href: '/dashboard/reports', label: 'التقارير والإحصائيات', icon: FileText },
   ]
+  const projectLinkGroups = [
+    { label: 'القيادة والمحفظة', items: projectLinks.slice(0, 4) },
+    { label: 'الحوكمة والتمويل', items: projectLinks.slice(4, 8) },
+    { label: 'القطاعات والتنمية', items: projectLinks.slice(8, 13) },
+    { label: 'التقارير', items: projectLinks.slice(13) },
+  ]
 
   const administrationLinks = [
     { href: '/dashboard/users', label: 'إدارة المستخدمين والصلاحيات', icon: UsersRound },
@@ -149,8 +155,15 @@ export default function Sidebar() {
         </section>
       ) : isProjectArea ? (
         <section>
-          <h2 className="module-accent-text mb-2 px-3 text-sm font-black">منظومة الجنوب الاستراتيجية</h2>
-          {renderLinks(projectLinks)}
+          <h2 className="module-accent-text mb-3 px-3 text-sm font-black">منظومة الجنوب الاستراتيجية</h2>
+          <div className="space-y-4">
+            {projectLinkGroups.map(({ label, items }) => (
+              <div key={label} className="border-t border-amber-200/10 pt-3 first:border-t-0 first:pt-0">
+                <h3 className="mb-1.5 px-3 text-[11px] font-bold text-amber-200/90">{label}</h3>
+                {renderLinks(items)}
+              </div>
+            ))}
+          </div>
         </section>
       ) : (
         <section>

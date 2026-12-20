@@ -137,12 +137,16 @@
 }
 
 .dashboard-theme [class~="text-gray-500"] {
-  color: #94a3b8 !important;
+  color: #cbd5e1 !important;
 }
 
 .dashboard-theme [class~="text-slate-500"],
 .dashboard-theme [class~="text-slate-600"],
 .dashboard-theme [class~="text-slate-950"] {
+  color: #cbd5e1 !important;
+}
+
+.dashboard-theme [class~="text-slate-400"] {
   color: #cbd5e1 !important;
 }
 
@@ -187,6 +191,31 @@
 .dashboard-theme [class~="text-orange-700"],
 .dashboard-theme [class~="text-orange-800"] {
   color: #fdba74 !important;
+}
+
+.dashboard-theme .project-form-fields input:not([type="checkbox"]):not([type="radio"]),
+.dashboard-theme .project-form-fields select,
+.dashboard-theme .project-form-fields textarea {
+  border-color: rgb(245 158 11 / 36%) !important;
+  background-color: rgb(7 20 27 / 90%) !important;
+  color: #fff !important;
+}
+
+.dashboard-theme .project-form-fields input:focus,
+.dashboard-theme .project-form-fields select:focus,
+.dashboard-theme .project-form-fields textarea:focus {
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 3px rgb(20 184 166 / 24%) !important;
+}
+
+.dashboard-theme .project-form-fields input::placeholder,
+.dashboard-theme .project-form-fields textarea::placeholder {
+  color: #aebdca !important;
+}
+
+.dashboard-theme .project-kpi-card {
+  border-color: rgb(245 158 11 / 25%);
+  background: rgb(15 29 38 / 80%);
 }
 
 .dashboard-theme [class~="border-gray-100"],

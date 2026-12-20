@@ -20,12 +20,12 @@ export default function SectorStats({
   return (
     <section aria-label="إحصائيات القطاع" className="mb-6 grid gap-3 sm:grid-cols-3">
       {stats.map(({ label, value, icon: Icon }) => (
-        <article key={label} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md transition-all duration-300 hover:scale-[1.02]">
-          <span className="rounded-xl border border-white/10 bg-white/5 p-3 text-blue-300">
+        <article key={label} className="project-kpi-card flex items-center gap-4 rounded-2xl border p-4 backdrop-blur-md transition-all duration-300 hover:scale-[1.02]">
+          <span className="rounded-xl border border-amber-300/20 bg-teal-400/10 p-3 text-teal-200">
             <Icon size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs text-slate-400">{label}</p>
+            <p className="text-xs font-semibold text-slate-300">{label}</p>
             <p className="mt-1 truncate text-lg font-black text-white">{value}</p>
           </div>
         </article>

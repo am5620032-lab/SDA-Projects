@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CircleAlert, MapPinned, Plus, X } from 'lucide-react'
 import type { DevelopmentProject } from '../actions'
@@ -50,12 +51,12 @@ export default function FieldVisitsWorkspace({
       <div className="mx-auto max-w-[1400px]">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-emerald-700">منظومة الجنوب الاستراتيجية</p>
-            <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-slate-900 md:text-3xl"><MapPinned aria-hidden="true" /> الزيارات والمتابعة الميدانية</h1>
+            <p className="text-sm font-bold text-teal-200">منظومة الجنوب الاستراتيجية</p>
+            <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-white md:text-3xl"><MapPinned aria-hidden="true" /> الزيارات والمتابعة الميدانية</h1>
             <p className="mt-2 text-sm text-slate-500">سجل الزيارات الميدانية المرتبطة بمشاريع المنظومة، مع الملاحظات والمخالفات والتوصيات.</p>
           </div>
-          <button type="button" onClick={() => { setError(''); setFormOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800">
-            <Plus size={18} aria-hidden="true" /> تسجيل زيارة جديدة
+          <button type="button" disabled={!projects.length} title={!projects.length ? 'أضف مشروعاً أولاً لتسجيل زيارة' : undefined} onClick={() => { setError(''); setFormOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:bg-slate-600">
+            <Plus size={18} aria-hidden="true" /> {projects.length ? 'تسجيل زيارة جديدة' : 'أضف مشروعاً أولاً'}
           </button>
         </header>
 
@@ -78,7 +79,19 @@ export default function FieldVisitsWorkspace({
                 </tr>)}
               </tbody>
             </table>
-            {!rows.length && <p className="p-12 text-center text-sm text-slate-500">لم يتم تسجيل زيارات ميدانية بعد.</p>}
+            {!rows.length && (
+              <div className="flex flex-col items-center px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-slate-300">لم يتم تسجيل زيارات ميدانية بعد.</p>
+                <p className="mt-1 text-sm text-slate-400">{projects.length ? 'سجّل أول زيارة مرتبطة بأحد مشاريع المحفظة.' : 'أضف مشروعاً أولاً حتى تتمكن من تسجيل زيارة ميدانية.'}</p>
+                {projects.length ? (
+                  <button type="button" onClick={() => { setError(''); setFormOpen(true) }} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600">
+                    <Plus size={16} aria-hidden="true" /> تسجيل أول زيارة
+                  </button>
+                ) : (
+                  <Link href="/dashboard/projects/database" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600">إضافة أول مشروع</Link>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>
@@ -111,9 +124,9 @@ export default function FieldVisitsWorkspace({
               {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">إلغاء</button>
-                <button type="submit" disabled={pending || !projects.length} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{pending ? 'جارٍ التسجيل...' : 'حفظ الزيارة'}</button>
+                <button type="submit" disabled={pending || !projects.length} title={!projects.length ? 'أضف مشروعاً أولاً لتفعيل الحفظ' : undefined} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300">{pending ? 'جارٍ التسجيل...' : projects.length ? 'حفظ الزيارة' : 'الحفظ غير متاح: لا توجد مشاريع'}</button>
               </div>
-              {!projects.length && <p className="text-sm text-amber-700">أضف مشروعاً أولاً قبل تسجيل زيارة ميدانية.</p>}
+              {!projects.length && <div role="status" className="rounded-xl border border-amber-300/30 bg-amber-400/10 p-3 text-sm text-amber-100">أضف مشروعاً أولاً قبل تسجيل زيارة ميدانية. <Link href="/dashboard/projects/database" className="font-bold text-teal-200 underline underline-offset-4">الانتقال إلى قاعدة المشاريع</Link></div>}
             </form>
           </section>
         </div>

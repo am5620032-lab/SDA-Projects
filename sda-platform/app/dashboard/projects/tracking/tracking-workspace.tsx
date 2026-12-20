@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Camera, CircleAlert, FileCheck2, Plus, Upload } from 'lucide-react'
 import type { DevelopmentProject } from '../actions'
@@ -52,12 +53,12 @@ export default function TrackingWorkspace({
       <div className="mx-auto max-w-[1500px]">
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-bold text-emerald-700">منظومة الجنوب الاستراتيجية</p>
+            <p className="text-sm font-bold text-teal-200">منظومة الجنوب الاستراتيجية</p>
             <h1 className="mt-1 text-2xl font-black text-slate-900 md:text-3xl">متابعة تنفيذ المشاريع</h1>
             <p className="mt-2 text-sm text-slate-500">سجل التحديثات الميدانية ونسب الإنجاز المعتمدة للمشروعات.</p>
           </div>
-          <button type="button" onClick={() => { setError(''); setFormOpen((open) => !open) }} className="inline-flex items-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800">
-            <Plus size={18} aria-hidden="true" /> إضافة تحديث ميداني
+          <button type="button" onClick={() => { setError(''); setFormOpen((open) => !open) }} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+            <Plus size={18} aria-hidden="true" /> {projects.length ? 'إضافة تحديث ميداني' : 'إضافة مشروع أولاً'}
           </button>
         </header>
 
@@ -66,6 +67,12 @@ export default function TrackingWorkspace({
 
         {formOpen && (
           <form onSubmit={submitUpdate} className="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2">
+            {!projects.length && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-sm text-amber-100 md:col-span-2">
+                <span>لا يمكن تسجيل تحديث قبل إضافة مشروع إلى المحفظة.</span>
+                <Link href="/dashboard/projects/database" className="font-bold text-teal-200 underline underline-offset-4 hover:text-white">الانتقال إلى قاعدة المشاريع</Link>
+              </div>
+            )}
             <label className="text-sm font-semibold text-slate-700">
               المشروع
               <select name="project_id" required defaultValue="" className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5">
@@ -94,11 +101,10 @@ export default function TrackingWorkspace({
             </label>
             <div className="flex justify-end gap-2 md:col-span-2">
               <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">إلغاء</button>
-              <button type="submit" disabled={pending || !projects.length} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-                <Upload size={16} aria-hidden="true" />{pending ? 'جارٍ الحفظ...' : 'حفظ التحديث'}
+              <button type="submit" disabled={pending || !projects.length} title={!projects.length ? 'أضف مشروعاً أولاً لتفعيل الحفظ' : undefined} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300">
+                <Upload size={16} aria-hidden="true" />{pending ? 'جارٍ الحفظ...' : projects.length ? 'حفظ التحديث' : 'الحفظ غير متاح: لا توجد مشاريع'}
               </button>
             </div>
-            {!projects.length && <p className="text-sm text-amber-700 md:col-span-2">أضف مشروعاً أولاً قبل تسجيل تحديث ميداني.</p>}
           </form>
         )}
 
@@ -125,7 +131,19 @@ export default function TrackingWorkspace({
                 ))}
               </tbody>
             </table>
-            {!rows.length && <p className="p-12 text-center text-sm text-slate-500">لا توجد تحديثات ميدانية مسجلة.</p>}
+            {!rows.length && (
+              <div className="flex flex-col items-center px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-slate-300">لا توجد تحديثات ميدانية مسجلة.</p>
+                <p className="mt-1 text-sm text-slate-400">{projects.length ? 'ابدأ بتسجيل أول تحديث ميداني للمحفظة.' : 'أضف مشروعاً أولاً حتى تتمكن من تسجيل التحديثات.'}</p>
+                {projects.length ? (
+                  <button type="button" onClick={() => { setError(''); setFormOpen(true) }} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600">
+                    <Plus size={16} aria-hidden="true" /> تسجيل أول تحديث
+                  </button>
+                ) : (
+                  <Link href="/dashboard/projects/database" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600">إضافة أول مشروع</Link>
+                )}
+              </div>
+            )}
           </div>
         </section>
       </div>

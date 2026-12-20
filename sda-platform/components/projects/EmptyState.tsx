@@ -20,7 +20,7 @@ export default function EmptyState({
       <h3 className="mt-4 text-lg font-bold text-slate-200">{title}</h3>
       <p className="mt-2 max-w-lg text-sm leading-6 text-slate-400">{description}</p>
       {onAction && (
-        <button type="button" onClick={onAction} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:scale-[1.02] hover:bg-blue-500">
+        <button type="button" onClick={onAction} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition-all duration-300 hover:scale-[1.02] hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
           <Plus size={17} aria-hidden="true" />
           {actionLabel}
         </button>

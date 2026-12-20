@@ -171,7 +171,7 @@ export default function ModuleTheme() {
   }
 
   return (
-    <div className="fixed bottom-4 left-4 z-[100] print:hidden" dir="rtl">
+    <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1.25rem,env(safe-area-inset-left))] z-[100] print:hidden" dir="rtl">
       {isAppearanceOpen && (
         <section
           aria-label="إعدادات المظهر"
