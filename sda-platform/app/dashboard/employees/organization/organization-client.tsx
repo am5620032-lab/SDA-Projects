@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
 import { Building2, ChevronDown, Network, Pencil, Plus, Trash2, UsersRound } from 'lucide-react'
 import {
   assignEmployeeToDepartment,
@@ -43,6 +44,11 @@ export default function OrganizationClient({
     return result
   }, [departments])
   const employeeById = useMemo(() => new Map(employees.map((employee) => [employee.id, employee])), [employees])
+  const departmentIds = useMemo(() => new Set(departments.map((department) => department.id)), [departments])
+  const missingEmployeeNumberCount = employees.filter((employee) => !employee.employee_number?.trim()).length
+  const missingDepartmentCount = employees.filter(
+    (employee) => !employee.department_id || !departmentIds.has(employee.department_id),
+  ).length
 
   const refresh = async () => {
     const [departmentResult, employeeResult] = await Promise.all([getDepartments(), getOrganizationEmployees()])
@@ -150,7 +156,7 @@ export default function OrganizationClient({
               <span className="min-w-0">
                 <span className="block truncate font-bold text-gray-900">{department.name}</span>
                 <span className="block text-xs text-gray-500">
-                  {department.type || 'جهة'} · المدير: {department.manager?.full_name || 'غير محدد'} · {department.employees_count ?? 0} موظف
+                  {department.type || 'جهة'} · المدير: {department.manager?.full_name || 'غير محدد'} · {department.employees_count ?? 0} موظف مرتبط مباشرة
                 </span>
               </span>
               <ChevronDown size={18} className={`shrink-0 transition ${isExpanded ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -160,7 +166,7 @@ export default function OrganizationClient({
                 <button type="button" onClick={() => openCreate(department.id)} className="rounded-lg border px-3 py-2 text-sm text-gray-700 hover:bg-gray-50" aria-label={`إضافة جهة تابعة لـ${department.name}`}>
                   <Plus size={16} aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => openEdit(department)} className="rounded-lg border px-3 py-2 text-sm text-blue-700 hover:bg-blue-50" aria-label={`تعديل ${department.name}`}>
+                <button type="button" onClick={() => openEdit(department)} className="rounded-lg border border-teal-200 px-3 py-2 text-sm text-teal-800 hover:bg-teal-50" aria-label={`تعديل ${department.name}`}>
                   <Pencil size={16} aria-hidden="true" />
                 </button>
                 <button type="button" onClick={() => void removeDepartment(department)} className="rounded-lg border px-3 py-2 text-sm text-red-700 hover:bg-red-50" aria-label={`حذف ${department.name}`}>
@@ -261,11 +267,23 @@ export default function OrganizationClient({
             </div>
           </div>
           {canEdit && (
-            <button type="button" onClick={() => openCreate()} className="inline-flex items-center gap-2 rounded-lg bg-[#157A3F] px-4 py-2.5 font-bold text-white hover:bg-emerald-800">
+            <button type="button" onClick={() => openCreate()} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 font-bold text-white hover:bg-teal-800">
               <Plus size={18} aria-hidden="true" /> إضافة إدارة/مكتب
             </button>
           )}
         </header>
+
+        {(missingEmployeeNumberCount > 0 || missingDepartmentCount > 0) && (
+          <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p>
+              بيانات ناقصة:
+              {missingEmployeeNumberCount > 0 && ` الرقم الوظيفي لـ ${missingEmployeeNumberCount} موظف`}
+              {missingEmployeeNumberCount > 0 && missingDepartmentCount > 0 && '،'}
+              {missingDepartmentCount > 0 && ` الارتباط بإدارة لـ ${missingDepartmentCount} موظف`}
+            </p>
+            <Link href="/dashboard/employees#employee-directory" className="font-bold text-teal-800 underline">فتح سجل الموظفين</Link>
+          </div>
+        )}
 
         {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
@@ -315,7 +333,7 @@ export default function OrganizationClient({
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
                 <div className="flex justify-end gap-3 pt-2">
                   <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg border px-4 py-2 text-gray-700">إلغاء</button>
-                  <button type="submit" disabled={saving} className="rounded-lg bg-[#157A3F] px-5 py-2 font-bold text-white disabled:opacity-60">
+                  <button type="submit" disabled={saving} className="rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-60">
                     {saving ? 'جارٍ الحفظ...' : 'حفظ'}
                   </button>
                 </div>

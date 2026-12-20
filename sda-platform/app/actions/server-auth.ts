@@ -367,6 +367,7 @@ export interface AdminDatabase {
         Row: {
           id: string
           employee_id: string
+          attendance_date: string
           check_in: string
           check_out: string | null
           status: string | null
@@ -375,6 +376,7 @@ export interface AdminDatabase {
         Insert: {
           id?: string
           employee_id: string
+          attendance_date?: string
           check_in: string
           check_out?: string | null
           status?: string | null
@@ -383,6 +385,7 @@ export interface AdminDatabase {
         Update: {
           id?: string
           employee_id?: string
+          attendance_date?: string
           check_in?: string
           check_out?: string | null
           status?: string | null

@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Printer, X } from 'lucide-react'
+import { Eye, Pencil, Printer, Trash2, X } from 'lucide-react'
 import { deleteEmployee, getEmployeesDashboardData } from '@/app/dashboard/employees/actions'
 import { toast } from 'sonner'
 import type {
@@ -78,15 +78,7 @@ export default function EmployeesPage() {
       setTerminatedUnreturnedAssetsCount(dashboard.terminatedUnreturnedAssetsCount)
       setPromotionEligibleEmployees(dashboard.promotionEligibleEmployees)
 
-      const counts = new Map<string, number>([
-        ['الإدارة الرئيسيه / طرابلس', 0],
-        ['سبها', 0],
-        ['أوباري', 0],
-        ['الجفرة', 0],
-        ['غات', 0],
-        ['براك الشاطئ', 0],
-        ['حوض مرزق', 0],
-      ])
+      const counts = new Map<string, number>()
       for (const employee of dashboard.employees) {
         const branch = employee.branch?.trim() || 'غير محدد'
         counts.set(branch, (counts.get(branch) ?? 0) + 1)
@@ -418,6 +410,11 @@ export default function EmployeesPage() {
   const filtered = employees.filter((emp) => 
     emp.full_name?.includes(searchQuery) || emp.department?.includes(searchQuery) || emp.branch?.includes(searchQuery)
   )
+  const departmentIds = new Set(departments.map((department) => department.id))
+  const missingEmployeeNumberCount = employees.filter((employee) => !employee.employee_number.trim()).length
+  const missingDepartmentCount = employees.filter(
+    (employee) => !employee.department_id || !departmentIds.has(employee.department_id),
+  ).length
 
   const getStatusText = (status: string) => {
     switch (status) {
@@ -444,13 +441,24 @@ export default function EmployeesPage() {
           <h2 id="employee-quick-links" className="mb-4 text-xl font-bold text-gray-800">روابط سريعة</h2>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Link href="#employee-directory" className="rounded-xl border-r-4 border-[#157A3F] bg-white p-4 font-bold text-[#157A3F] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">إدارة الموظفين</Link>
-            <Link href="/dashboard/employees/attendance" className="rounded-xl border-r-4 border-blue-600 bg-white p-4 font-bold text-blue-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الحضور والانصراف</Link>
-            <Link href="/dashboard/leaves" className="rounded-xl border-r-4 border-purple-600 bg-white p-4 font-bold text-purple-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الإجازات</Link>
-            <Link href="/dashboard/employees/promotions" className="rounded-xl border-r-4 border-amber-500 bg-white p-4 font-bold text-amber-700 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الترقيات والقرارات</Link>
+            <Link href="/dashboard/employees/attendance" className="rounded-xl border-r-4 border-teal-600 bg-white p-4 font-bold text-teal-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الحضور والانصراف</Link>
+            <Link href="/dashboard/leaves" className="rounded-xl border-r-4 border-amber-500 bg-white p-4 font-bold text-amber-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الإجازات</Link>
+            <Link href="/dashboard/employees/promotions" className="rounded-xl border-r-4 border-amber-500 bg-white p-4 font-bold text-amber-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">الترقيات والقرارات</Link>
           </div>
         </section>
 
         {dashboardError && <p role="alert" className="mb-6 rounded-lg bg-red-50 p-4 text-sm text-red-700">{dashboardError}</p>}
+        {(missingEmployeeNumberCount > 0 || missingDepartmentCount > 0) && (
+          <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+            <p>
+              بيانات تحتاج إلى استكمال:
+              {missingEmployeeNumberCount > 0 && ` الرقم الوظيفي لـ ${missingEmployeeNumberCount} موظف`}
+              {missingEmployeeNumberCount > 0 && missingDepartmentCount > 0 && '،'}
+              {missingDepartmentCount > 0 && ` الإدارة لـ ${missingDepartmentCount} موظف`}
+            </p>
+            <Link href="#employee-directory" className="font-bold text-teal-800 underline">مراجعة سجل الموظفين</Link>
+          </div>
+        )}
 
         <section aria-label="مؤشرات منظومة شؤون الموظفين" className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
           <article className="rounded-xl border-r-8 border-[#157A3F] bg-white p-5 shadow-sm">
@@ -484,7 +492,7 @@ export default function EmployeesPage() {
                 {branchCounts.map(({ branch, count }) => (
                   <li key={branch} className="flex justify-between gap-2">
                     <span className="text-gray-700">{branch}</span>
-                    <span className="font-bold text-blue-700">{count}</span>
+                    <span className="font-bold text-teal-800">{count}</span>
                   </li>
                 ))}
               </ul>
@@ -495,7 +503,7 @@ export default function EmployeesPage() {
         <section aria-labelledby="employee-leave-alerts" className="mb-8 rounded-xl border-r-8 border-red-500 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 id="employee-leave-alerts" className="text-lg font-bold text-gray-800">المهام والتنبيهات</h2>
-            <Link href="/dashboard/leaves" className="text-sm font-bold text-[#157A3F] hover:underline">عرض الطلبات</Link>
+            <Link href="/dashboard/leaves#approvals" className="text-sm font-bold text-teal-800 hover:underline">مراجعة اعتمادات الإجازات</Link>
           </div>
           <div className="mb-4 grid gap-3 sm:grid-cols-2">
             <Link href="/dashboard/employees/assets" className="rounded-lg border bg-red-50 p-4 text-sm font-semibold text-red-800 hover:bg-red-100">
@@ -525,7 +533,9 @@ export default function EmployeesPage() {
           )}
           {promotionEligibleEmployees.length > 0 && (
             <div className="mt-4 border-t pt-4">
-              <h3 className="mb-2 font-semibold text-gray-700">قائمة أولية للمستحقين للترقية</h3>
+              <h3 className="mb-2 font-semibold text-gray-700">
+                <Link href="/dashboard/employees/promotions" className="text-teal-800 hover:underline">قائمة أولية للمستحقين للترقية — عرض ملف الترقيات</Link>
+              </h3>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {promotionEligibleEmployees.slice(0, 5).map((eligible) => (
                   <li key={eligible.id} className="rounded-lg bg-amber-50 p-3 text-sm">
@@ -543,8 +553,8 @@ export default function EmployeesPage() {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <h2 className="text-lg font-bold">قائمة الموظفين ({filtered.length})</h2>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={openAdd} className="rounded-lg bg-[#157A3F] px-4 py-2 text-sm font-bold text-white hover:bg-green-800">+ إضافة موظف</button>
-                  <button type="button" onClick={() => { setImportError(''); setIsImportModalOpen(true) }} className="rounded-lg bg-emerald-50 px-4 py-2 text-sm font-bold text-[#157A3F] hover:bg-emerald-100">استيراد من Excel</button>
+                  <button type="button" onClick={openAdd} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white hover:bg-teal-800">+ إضافة موظف</button>
+                  <button type="button" onClick={() => { setImportError(''); setIsImportModalOpen(true) }} className="rounded-lg border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-bold text-teal-800 hover:bg-teal-100">استيراد من Excel</button>
                 </div>
               </div>
               <input
@@ -590,10 +600,10 @@ export default function EmployeesPage() {
                           <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">{getStatusText(emp.employment_status)}</span>
                         </td>
                         <td className="flex justify-center gap-2 p-3 text-center">
-                          <button onClick={() => openView(emp)} className="rounded-lg bg-gray-100 px-3 py-1 text-gray-600">عرض</button>
-                          <button onClick={() => openCard(emp)} className="rounded-lg bg-teal-50 px-3 py-1 text-teal-600 hover:bg-teal-100">بطاقة</button>
-                          <button onClick={() => openEdit(emp)} className="rounded-lg bg-blue-50 px-3 py-1 text-blue-600">تعديل</button>
-                          {userRole !== 'employee' && <button onClick={() => handleDelete(emp.id)} className="rounded-lg bg-red-50 px-3 py-1 text-red-600">حذف</button>}
+                          <button type="button" onClick={() => openView(emp)} aria-label={`عرض ${emp.full_name}`} title="عرض" className="rounded-lg border border-slate-300 p-2 text-slate-700 hover:bg-slate-100"><Eye size={16} aria-hidden="true" /></button>
+                          <button type="button" onClick={() => openCard(emp)} title="بطاقة الموظف" className="rounded-lg border border-teal-200 px-3 py-1 text-sm font-semibold text-teal-800 hover:bg-teal-50">بطاقة</button>
+                          <button type="button" onClick={() => openEdit(emp)} aria-label={`تعديل ${emp.full_name}`} title="تعديل" className="rounded-lg border border-teal-200 p-2 text-teal-800 hover:bg-teal-50"><Pencil size={16} aria-hidden="true" /></button>
+                          {userRole !== 'employee' && <button type="button" onClick={() => handleDelete(emp.id)} aria-label={`حذف ${emp.full_name}`} title="حذف" className="rounded-lg border border-red-200 p-2 text-red-700 hover:bg-red-50"><Trash2 size={16} aria-hidden="true" /></button>}
                         </td>
                       </tr>
                     ))}
@@ -623,7 +633,7 @@ export default function EmployeesPage() {
                 />
                 {importError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{importError}</p>}
                 <div className="flex gap-3 border-t pt-4">
-                  <button type="submit" disabled={isImporting || !importFile} className="flex-1 rounded-lg bg-[#157A3F] py-3 font-bold text-white disabled:cursor-wait disabled:opacity-60">
+                  <button type="submit" disabled={isImporting || !importFile} className="flex-1 rounded-lg bg-teal-700 py-3 font-bold text-white hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60">
                     {isImporting ? 'جارٍ الاستيراد...' : 'استيراد الموظفين'}
                   </button>
                   <button type="button" onClick={() => { setIsImportModalOpen(false); setImportFile(null); setImportError('') }} disabled={isImporting} className="flex-1 rounded-lg bg-gray-200 py-3 font-bold disabled:opacity-60">إلغاء</button>
@@ -641,7 +651,7 @@ export default function EmployeesPage() {
               <div className="sticky top-0 z-10 mb-6 flex flex-col gap-4 border-b bg-white py-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
                 <h2 className="text-2xl font-bold text-[#157A3F]">الملف الشامل: {selectedEmp.full_name}</h2>
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={() => window.print()} className="print:hidden inline-flex items-center gap-2 rounded-lg bg-[#157A3F] px-4 py-2 font-bold text-white shadow-md transition hover:bg-green-800">
+                  <button type="button" onClick={() => window.print()} className="print:hidden inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 font-bold text-white shadow-md transition hover:bg-teal-800">
                     <Printer size={18} aria-hidden="true" />
                     طباعة الملف
                   </button>
@@ -723,7 +733,7 @@ export default function EmployeesPage() {
 
               </div>
               <footer className="mt-6 flex flex-wrap justify-end gap-3 border-t pt-4 print:hidden">
-                <button type="button" onClick={() => window.print()} className="print:hidden inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-blue-800">
+                <button type="button" onClick={() => window.print()} className="print:hidden inline-flex items-center gap-2 rounded-lg bg-teal-700 px-5 py-3 font-bold text-white shadow-sm transition hover:bg-teal-800">
                   <Printer size={18} aria-hidden="true" />
                   طباعة الملف
                 </button>
@@ -743,7 +753,7 @@ export default function EmployeesPage() {
                 <h2 className="text-lg font-bold text-gray-800">بطاقة الموظف</h2>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={() => setIsFlipped((flipped) => !flipped)} className="rounded-lg bg-gray-100 px-3 py-2 text-sm font-bold text-gray-700 hover:bg-gray-200">قلب البطاقة</button>
-                  <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-[#157A3F] px-3 py-2 text-sm font-bold text-white">
+                  <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-sm font-bold text-white hover:bg-teal-800">
                     <Printer size={18} aria-hidden="true" />
                     طباعة الملف
                   </button>
@@ -970,7 +980,7 @@ export default function EmployeesPage() {
                 )}
 
                 <div className="pt-6 flex gap-4 border-t mt-4">
-                  <button type="submit" disabled={uploading} className="flex-1 bg-[#157A3F] text-white py-3 rounded-lg font-bold disabled:cursor-wait disabled:opacity-60">حفظ البيانات</button>
+                  <button type="submit" disabled={uploading} className="flex-1 rounded-lg bg-teal-700 py-3 font-bold text-white hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60">حفظ البيانات</button>
                   <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-gray-200 py-3 rounded-lg font-bold">إلغاء</button>
                 </div>
               </form>

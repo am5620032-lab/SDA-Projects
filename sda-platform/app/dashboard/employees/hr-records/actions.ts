@@ -4,8 +4,10 @@ import { getHrEmployeeId } from '@/app/actions/hr-session'
 import { logAction } from '@/app/actions/log-action'
 import {
   createSupabaseAdminClient,
+  getAuthenticatedActor,
   type AdminDatabase,
 } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 const certificateBucket = 'employee-training-certificates'
@@ -53,6 +55,8 @@ export interface EvaluationRecord {
   notes: string | null
   status: string
   created_at: string
+  canApprove: boolean
+  canRevert: boolean
 }
 
 export interface CorrespondenceRecord {
@@ -312,13 +316,16 @@ export async function getEvaluationsData(): Promise<ActionResult<{
       .order('year', { ascending: false })
       .order('created_at', { ascending: false }),
     context.client.from('employees')
-      .select('id, full_name')
+      .select('id, full_name, direct_manager_id')
       .order('full_name'),
   ])
   if (evaluationError) return { error: `تعذر جلب التقييمات: ${evaluationError.message}` }
   if (employeeError) return { error: `تعذر جلب الموظفين: ${employeeError.message}` }
 
   const employeeNames = new Map((employees ?? []).map((employee) => [employee.id, employee.full_name]))
+  const employeeById = new Map((employees ?? []).map((employee) => [employee.id, employee]))
+  const actorResult = await getAuthenticatedActor()
+  const isAdmin = 'actor' in actorResult && hasAnyRole(actorResult.actor.role, ADMIN_ROLES)
   return {
     data: {
       employees: employees ?? [],
@@ -328,6 +335,8 @@ export async function getEvaluationsData(): Promise<ActionResult<{
         evaluator_name: evaluation.evaluator_id
           ? employeeNames.get(evaluation.evaluator_id) ?? 'مقيّم غير معروف'
           : 'غير محدد',
+        canApprove: isAdmin || employeeById.get(evaluation.employee_id)?.direct_manager_id === context.employeeId,
+        canRevert: isAdmin || employeeById.get(evaluation.employee_id)?.direct_manager_id === context.employeeId,
       })),
     },
   }
@@ -388,11 +397,25 @@ export async function updateEvaluationStatus(
   }
 
   const { data: evaluation, error: lookupError } = await context.client.from('evaluations')
-    .select('id, employee_id, year')
+    .select('id, employee_id, evaluator_id, year')
     .eq('id', evaluationId)
     .maybeSingle()
   if (lookupError) return { error: `تعذر التحقق من التقييم: ${lookupError.message}` }
   if (!evaluation) return { error: 'التقييم المطلوب غير موجود.' }
+
+  const { data: employee, error: employeeError } = await context.client.from('employees')
+    .select('direct_manager_id')
+    .eq('id', evaluation.employee_id)
+    .maybeSingle()
+  if (employeeError) return { error: `تعذر التحقق من صلاحية اعتماد التقييم: ${employeeError.message}` }
+  if (!employee) return { error: 'الموظف المرتبط بالتقييم غير موجود.' }
+
+  const isDirectManager = employee.direct_manager_id === context.employeeId
+  const actorResult = await getAuthenticatedActor()
+  const isAdmin = 'actor' in actorResult && hasAnyRole(actorResult.actor.role, ADMIN_ROLES)
+  if (!isDirectManager && !isAdmin) {
+    return { error: 'لا تملك صلاحية تغيير حالة هذا التقييم؛ الاعتماد متاح للمدير المباشر فقط.' }
+  }
 
   const { error } = await context.client.from('evaluations').update({ status }).eq('id', evaluation.id)
   if (error) return { error: `تعذر تحديث حالة التقييم: ${error.message}` }

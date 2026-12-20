@@ -98,7 +98,7 @@ export default function EmployeeArchivePage() {
             <label className="text-sm font-semibold md:col-span-2">ملف PDF أو صورة (حتى 15 ميغابايت)
               <input id="employee-document-file" required type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="mt-1 w-full rounded-lg border p-2" />
             </label>
-            <button disabled={uploading} className="rounded-lg bg-violet-700 px-5 py-3 font-bold text-white disabled:opacity-50 md:col-span-2">
+            <button disabled={uploading} className="rounded-lg bg-teal-700 px-5 py-3 font-bold text-white hover:bg-teal-800 disabled:opacity-50 md:col-span-2">
               {uploading ? 'جارٍ رفع المستند...' : 'رفع وربط بالموظف'}
             </button>
           </form>

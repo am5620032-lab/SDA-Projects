@@ -169,7 +169,7 @@ export default function DelegationsPage() {
                               setStartDate(employee.delegation_start_date ?? '')
                               setEndDate(employee.delegation_end_date ?? '')
                             }}
-                            className="rounded-lg border px-3 py-1 text-sm text-indigo-700 hover:bg-indigo-50"
+                            className="rounded-lg border border-teal-200 px-3 py-1 text-sm text-teal-800 hover:bg-teal-50"
                           >
                             تعديل المدة
                           </button>
@@ -195,7 +195,7 @@ export default function DelegationsPage() {
                   <input type="date" min={startDate || undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2" />
                 </label>
                 <div className="flex gap-3 border-t pt-4">
-                  <button disabled={savingDates} className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 font-bold text-white disabled:opacity-50">{savingDates ? 'جارٍ الحفظ...' : 'حفظ'}</button>
+                  <button disabled={savingDates} className="flex-1 rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-50">{savingDates ? 'جارٍ الحفظ...' : 'حفظ'}</button>
                   <button type="button" disabled={savingDates} onClick={() => setEditingEmployee(null)} className="flex-1 rounded-lg bg-gray-100 px-4 py-2 font-bold">إلغاء</button>
                 </div>
               </form>

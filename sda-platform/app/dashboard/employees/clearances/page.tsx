@@ -101,7 +101,7 @@ export default function EmployeeClearancesPage() {
                     <td className="p-3">{employee.clearance_status === 'cleared' ? 'مكتمل' : employee.clearance_status === 'pending' ? 'قيد الإجراء' : 'لم يبدأ'}</td>
                     <td className="p-3">{employee.request_date || '—'}</td>
                     <td className="flex flex-wrap gap-2 p-3">
-                      <button type="button" disabled={workingId === employee.id} onClick={() => void begin(employee)} className="rounded-lg bg-emerald-700 px-3 py-1 font-semibold text-white disabled:opacity-50">
+                      <button type="button" disabled={workingId === employee.id} onClick={() => void begin(employee)} className="rounded-lg bg-teal-700 px-3 py-1 font-semibold text-white hover:bg-teal-800 disabled:opacity-50">
                         {workingId === employee.id ? 'جارٍ الفحص...' : 'بدء / إعادة الفحص'}
                       </button>
                       {employee.clearance_id && employee.clearance_status === 'cleared' && (

@@ -92,7 +92,7 @@ export default function DecisionsClient() {
           </div>
           <div className="flex gap-2">
             <Link href="/dashboard/employees" className="rounded-lg bg-gray-100 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-200">العودة للموظفين</Link>
-            <button type="button" onClick={() => { setError(''); setModalOpen(true) }} className="rounded-lg bg-[#157A3F] px-4 py-2 font-bold text-white hover:bg-green-800">إصدار قرار جديد</button>
+            <button type="button" onClick={() => { setError(''); setModalOpen(true) }} className="rounded-lg bg-teal-700 px-4 py-2 font-bold text-white hover:bg-teal-800">إصدار قرار جديد</button>
           </div>
         </header>
 
@@ -157,7 +157,7 @@ export default function DecisionsClient() {
                 <textarea required maxLength={4000} rows={5} value={form.details} onChange={(event) => setForm({ ...form, details: event.target.value })} className="mt-1 w-full rounded-lg border p-3" />
               </label>
               <div className="flex gap-3 pt-2">
-                <button disabled={saving} className="flex-1 rounded-lg bg-[#157A3F] p-3 font-bold text-white disabled:opacity-50">{saving ? 'جارٍ الحفظ...' : 'حفظ وإصدار القرار'}</button>
+                <button disabled={saving} className="flex-1 rounded-lg bg-teal-700 p-3 font-bold text-white hover:bg-teal-800 disabled:opacity-50">{saving ? 'جارٍ الحفظ...' : 'حفظ وإصدار القرار'}</button>
                 <button type="button" onClick={() => setModalOpen(false)} className="rounded-lg bg-gray-100 px-5 font-semibold">إلغاء</button>
               </div>
             </form>

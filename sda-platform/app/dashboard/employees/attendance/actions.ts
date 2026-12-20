@@ -12,6 +12,7 @@ export interface AttendanceEmployee {
 export interface AttendanceRecord {
   id: string
   employee_id: string
+  attendance_date: string
   check_in: string
   check_out: string | null
   status: string | null
@@ -21,38 +22,27 @@ export interface AttendanceRecord {
 
 type AttendanceResult<T> = { data: T } | { error: string }
 
-function getTripoliDayRange() {
-  const timeZone = 'Africa/Tripoli'
+function getTripoliDate() {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
+    timeZone: 'Africa/Tripoli',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
   }).formatToParts(new Date())
   const part = (type: string) => parts.find((item) => item.type === type)?.value
-  const today = `${part('year')}-${part('month')}-${part('day')}`
-  const midnightUtc = (date: string) => {
-    const utcGuess = new Date(`${date}T00:00:00Z`)
-    const localParts = new Intl.DateTimeFormat('en-CA', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(utcGuess)
-    const value = (type: string) => Number(localParts.find((item) => item.type === type)?.value)
-    const localAsUtc = Date.UTC(value('year'), value('month') - 1, value('day'), value('hour'), value('minute'), value('second'))
-    return new Date(utcGuess.getTime() - (localAsUtc - utcGuess.getTime()))
-  }
-  const nextDay = new Date(`${today}T00:00:00Z`)
-  nextDay.setUTCDate(nextDay.getUTCDate() + 1)
-  return {
-    start: midnightUtc(today).toISOString(),
-    end: midnightUtc(nextDay.toISOString().slice(0, 10)).toISOString(),
-  }
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+function getTripoliTime(date: Date) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Tripoli',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? '00'
+  return `${part('hour')}:${part('minute')}:${part('second')}`
 }
 
 function getLateMinutes(checkIn: Date) {
@@ -92,18 +82,18 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
   if (employeeError) return { error: `تعذر جلب بيانات الموظف: ${employeeError.message}` }
   if (!employee) return { error: 'حساب منظومة الموظفين غير مرتبط بموظف.' }
 
-  const { start, end } = getTripoliDayRange()
+  const today = getTripoliDate()
   const [todayResult, firstPage] = await Promise.all([
     context.client.from('attendance')
-      .select('id, employee_id, check_in, check_out, status, late_minutes')
+      .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
       .eq('employee_id', employee.id)
-      .gte('check_in', start)
-      .lt('check_in', end)
+      .eq('attendance_date', today)
       .order('check_in', { ascending: false })
       .limit(1)
       .maybeSingle(),
     context.client.from('attendance')
-      .select('id, employee_id, check_in, check_out, status, late_minutes')
+      .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
+      .order('attendance_date', { ascending: false })
       .order('check_in', { ascending: false })
       .range(0, 999),
   ])
@@ -113,7 +103,8 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
   const records = firstPage.data ?? []
   for (let from = 1000; records.length >= from; from += 1000) {
     const { data, error } = await context.client.from('attendance')
-      .select('id, employee_id, check_in, check_out, status, late_minutes')
+      .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
+      .order('attendance_date', { ascending: false })
       .order('check_in', { ascending: false })
       .range(from, from + 999)
     if (error) return { error: `تعذر استكمال سجل الحضور: ${error.message}` }
@@ -148,21 +139,21 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
 export async function recordAttendance(): Promise<{ success: true } | { error: string }> {
   const context = await getContext()
   if ('error' in context) return context
-  const { start, end } = getTripoliDayRange()
+  const today = getTripoliDate()
+  const checkIn = new Date()
   const { data: existing, error: lookupError } = await context.client.from('attendance')
     .select('id')
     .eq('employee_id', context.employeeId)
-    .gte('check_in', start)
-    .lt('check_in', end)
+    .eq('attendance_date', today)
     .limit(1)
     .maybeSingle()
   if (lookupError) return { error: `تعذر التحقق من حضور اليوم: ${lookupError.message}` }
   if (existing) return { error: 'لقد سجلت حضورك اليوم بالفعل.' }
 
-  const checkIn = new Date()
   const { error } = await context.client.from('attendance').insert({
     employee_id: context.employeeId,
-    check_in: checkIn.toISOString(),
+    attendance_date: today,
+    check_in: getTripoliTime(checkIn),
     status: 'present',
     late_minutes: getLateMinutes(checkIn),
   })
@@ -174,13 +165,12 @@ export async function recordAttendanceCheckout(attendanceId: string): Promise<{ 
   const context = await getContext()
   if ('error' in context) return context
   if (!attendanceId) return { error: 'سجل الحضور غير محدد.' }
-  const { start, end } = getTripoliDayRange()
+  const today = getTripoliDate()
   const { data, error } = await context.client.from('attendance')
-    .update({ check_out: new Date().toISOString() })
+    .update({ check_out: getTripoliTime(new Date()) })
     .eq('id', attendanceId)
     .eq('employee_id', context.employeeId)
-    .gte('check_in', start)
-    .lt('check_in', end)
+    .eq('attendance_date', today)
     .is('check_out', null)
     .select('id')
     .maybeSingle()

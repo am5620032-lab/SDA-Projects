@@ -90,13 +90,13 @@ export default function EmployeesReportsPage() {
                 {reports.map((report) => <option key={report.value} value={report.value}>{report.label}</option>)}
               </select>
             </label>
-            <button type="button" onClick={() => void loadReport()} disabled={loading} className="self-end rounded-lg bg-blue-700 px-6 py-3 font-bold text-white disabled:opacity-50">
+            <button type="button" onClick={() => void loadReport()} disabled={loading} className="self-end rounded-lg bg-teal-700 px-6 py-3 font-bold text-white hover:bg-teal-800 disabled:opacity-50">
               {loading ? 'جارٍ التحميل...' : 'عرض التقرير'}
             </button>
           </div>
           {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
           <div className="mt-4 flex flex-wrap gap-3">
-            <button type="button" onClick={() => void exportExcel()} disabled={loading || rows.length === 0} className="rounded-lg bg-emerald-700 px-5 py-2 font-bold text-white disabled:opacity-50">تصدير Excel</button>
+            <button type="button" onClick={() => void exportExcel()} disabled={loading || rows.length === 0} className="rounded-lg bg-teal-700 px-5 py-2 font-bold text-white hover:bg-teal-800 disabled:opacity-50">تصدير Excel</button>
             <button type="button" onClick={() => void printPdf()} disabled={loading || rows.length === 0} className="rounded-lg bg-gray-800 px-5 py-2 font-bold text-white disabled:opacity-50">طباعة / حفظ PDF</button>
           </div>
           <p className="mt-2 text-xs text-gray-500">يستخدم PDF نافذة الطباعة في المتصفح للحفاظ على ظهور النص العربي بشكل صحيح.</p>

@@ -69,6 +69,15 @@ export default function LeavesPage() {
 
   useEffect(() => { void Promise.resolve().then(fetchData) }, [fetchData])
 
+  useEffect(() => {
+    const activateHashTab = () => {
+      if (window.location.hash === '#approvals') setActiveTab('approvals')
+    }
+    activateHashTab()
+    window.addEventListener('hashchange', activateHashTab)
+    return () => window.removeEventListener('hashchange', activateHashTab)
+  }, [])
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
@@ -197,22 +206,22 @@ export default function LeavesPage() {
                   setIsModalOpen(true)
                 }
               }}
-              className="bg-[#157A3F] text-white px-6 py-2 rounded-lg font-bold shadow-md"
+              className="bg-teal-700 text-white px-6 py-2 rounded-lg font-bold shadow-md hover:bg-teal-800"
             >
               {activeTab === 'permissions' ? '+ طلب إذن' : '+ طلب إجازة جديدة'}
             </button>
           </div>
 
           <div className="mb-5 flex gap-2 border-b">
-            <button type="button" onClick={() => setActiveTab('requests')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'requests' ? 'border-[#157A3F] text-[#157A3F]' : 'border-transparent text-gray-500'}`}>
+            <button type="button" onClick={() => setActiveTab('requests')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'requests' ? 'border-teal-700 text-teal-800' : 'border-transparent text-gray-600'}`}>
               طلباتي
             </button>
             {hasDirectReports && (
-              <button type="button" onClick={() => setActiveTab('approvals')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'approvals' ? 'border-[#157A3F] text-[#157A3F]' : 'border-transparent text-gray-500'}`}>
+              <button id="approvals" type="button" onClick={() => setActiveTab('approvals')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'approvals' ? 'border-teal-700 text-teal-800' : 'border-transparent text-gray-600'}`}>
                 الموافقات{approvals.length > 0 ? ` (${approvals.length})` : ''}
               </button>
             )}
-            <button type="button" onClick={() => setActiveTab('permissions')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'permissions' ? 'border-[#157A3F] text-[#157A3F]' : 'border-transparent text-gray-500'}`}>
+            <button type="button" onClick={() => setActiveTab('permissions')} className={`border-b-2 px-4 py-2 text-sm font-bold ${activeTab === 'permissions' ? 'border-teal-700 text-teal-800' : 'border-transparent text-gray-600'}`}>
               الأذونات{myPermissions.length > 0 ? ` (${myPermissions.length})` : ''}
             </button>
           </div>
@@ -271,7 +280,7 @@ export default function LeavesPage() {
                     <td className="p-3">{l.leave_type}</td>
                     <td className="p-3">{l.start_date}</td>
                     <td className="p-3">{l.end_date}</td>
-                    <td className="p-3 font-bold text-[#157A3F]">{l.days_count}</td>
+                    <td className="p-3 font-bold text-teal-800">{l.days_count}</td>
                     <td className="p-3 text-xs text-gray-500 max-w-[150px] truncate">{l.notes || '-'}</td>
                     {activeTab === 'approvals' && (
                       <td className="p-3">
@@ -395,7 +404,7 @@ export default function LeavesPage() {
 
                 {/* أزرار الإجراءات */}
                 <div className="pt-6 flex gap-4 border-t mt-6">
-                  <button type="submit" disabled={loading} className="flex-1 bg-[#157A3F] hover:bg-[#0f5c2e] text-white font-bold py-3 rounded-lg transition-all shadow-md disabled:opacity-50">{loading ? 'جارٍ الحفظ...' : editingLeave ? 'حفظ التعديلات' : 'تقديم الطلب'}</button>
+                  <button type="submit" disabled={loading} className="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-lg transition-all shadow-md disabled:opacity-50">{loading ? 'جارٍ الحفظ...' : editingLeave ? 'حفظ التعديلات' : 'تقديم الطلب'}</button>
                   <button type="button" onClick={() => { setIsModalOpen(false); setEditingLeave(null) }} className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-3 rounded-lg transition-all">إلغاء</button>
                 </div>
               </form>
@@ -417,7 +426,7 @@ export default function LeavesPage() {
                   <textarea required maxLength={1000} rows={4} value={permissionForm.reason} onChange={(event) => setPermissionForm({ ...permissionForm, reason: event.target.value })} className="mt-1 w-full rounded-lg border p-3" />
                 </label>
                 <div className="flex gap-3">
-                  <button disabled={loading} className="flex-1 rounded-lg bg-[#157A3F] p-3 font-bold text-white disabled:opacity-50">إرسال للمدير</button>
+                  <button disabled={loading} className="flex-1 rounded-lg bg-teal-700 p-3 font-bold text-white hover:bg-teal-800 disabled:opacity-50">إرسال للمدير</button>
                   <button type="button" onClick={() => setIsPermissionModalOpen(false)} className="rounded-lg bg-gray-100 px-5 font-semibold">إلغاء</button>
                 </div>
               </form>
@@ -432,7 +441,7 @@ export default function LeavesPage() {
             <div className="mb-8 flex items-center justify-between border-b-2 border-gray-800 pb-4 print:hidden">
               <h2 className="text-xl font-bold text-gray-800">معاينة كشف الإجازة</h2>
               <div className="flex gap-3">
-                <button onClick={handlePrint} className="rounded-lg bg-[#157A3F] px-6 py-2 font-bold text-white shadow-md">طباعة / حفظ PDF</button>
+                <button onClick={handlePrint} className="rounded-lg bg-teal-700 px-6 py-2 font-bold text-white shadow-md hover:bg-teal-800">طباعة / حفظ PDF</button>
                 <button onClick={() => setSelectedLeave(null)} className="rounded-lg bg-red-50 px-6 py-2 font-bold text-red-600">إغلاق</button>
               </div>
             </div>

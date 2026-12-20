@@ -173,7 +173,7 @@ export default function CustodyPage() {
                           <button
                             onClick={() => void handleReturn(record)}
                             disabled={returningId === record.id}
-                            className="rounded-lg bg-green-50 px-3 py-1 font-bold text-green-700 hover:bg-green-100 disabled:cursor-wait disabled:opacity-60"
+                            className="rounded-lg bg-teal-700 px-3 py-1 font-bold text-white hover:bg-teal-800 disabled:cursor-wait disabled:opacity-60"
                           >
                             {returningId === record.id ? 'جارٍ الإرجاع...' : 'إرجاع'}
                           </button>
