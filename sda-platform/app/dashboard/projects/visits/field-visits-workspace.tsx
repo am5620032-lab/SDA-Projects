@@ -55,7 +55,7 @@ export default function FieldVisitsWorkspace({
             <h1 className="mt-1 flex items-center gap-2 text-2xl font-black text-white md:text-3xl"><MapPinned aria-hidden="true" /> الزيارات والمتابعة الميدانية</h1>
             <p className="mt-2 text-sm text-slate-500">سجل الزيارات الميدانية المرتبطة بمشاريع المنظومة، مع الملاحظات والمخالفات والتوصيات.</p>
           </div>
-          <button type="button" disabled={!projects.length} title={!projects.length ? 'أضف مشروعاً أولاً لتسجيل زيارة' : undefined} onClick={() => { setError(''); setFormOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-600 disabled:cursor-not-allowed disabled:bg-slate-600">
+          <button type="button" onClick={() => { setError(''); setFormOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-teal-600">
             <Plus size={18} aria-hidden="true" /> {projects.length ? 'تسجيل زيارة جديدة' : 'أضف مشروعاً أولاً'}
           </button>
         </header>
@@ -104,6 +104,11 @@ export default function FieldVisitsWorkspace({
               <button type="button" aria-label="إغلاق" onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><X size={20} /></button>
             </header>
             <form onSubmit={submitVisit} className="grid gap-4">
+              {!projects.length && (
+                <div role="alert" className="rounded-xl border border-amber-300/30 bg-amber-400/10 p-3 text-sm text-amber-100">
+                  أضف مشروعاً أولاً قبل تسجيل زيارة ميدانية. <Link href="/dashboard/projects/database" className="font-bold text-teal-200 underline underline-offset-4">الانتقال إلى قاعدة المشاريع</Link>
+                </div>
+              )}
               <label className="text-sm font-semibold text-slate-700">المشروع
                 <select name="project_id" required defaultValue="" className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5">
                   <option value="" disabled>اختر المشروع</option>
@@ -126,7 +131,6 @@ export default function FieldVisitsWorkspace({
                 <button type="button" onClick={() => setFormOpen(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-600">إلغاء</button>
                 <button type="submit" disabled={pending || !projects.length} title={!projects.length ? 'أضف مشروعاً أولاً لتفعيل الحفظ' : undefined} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:bg-slate-600 disabled:text-slate-300">{pending ? 'جارٍ التسجيل...' : projects.length ? 'حفظ الزيارة' : 'الحفظ غير متاح: لا توجد مشاريع'}</button>
               </div>
-              {!projects.length && <div role="status" className="rounded-xl border border-amber-300/30 bg-amber-400/10 p-3 text-sm text-amber-100">أضف مشروعاً أولاً قبل تسجيل زيارة ميدانية. <Link href="/dashboard/projects/database" className="font-bold text-teal-200 underline underline-offset-4">الانتقال إلى قاعدة المشاريع</Link></div>}
             </form>
           </section>
         </div>

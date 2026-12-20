@@ -11,11 +11,17 @@ import {
   ChevronLeft,
   Clock3,
   CircleAlert,
+  Download,
   FilePlus2,
+  History,
   MapPinned,
+  MonitorPlay,
+  MonitorX,
   PauseCircle,
+  Printer,
   Plus,
   Search,
+  Save,
   Sprout,
   TriangleAlert,
   X,
@@ -38,7 +44,11 @@ import {
   getProjects,
   getProjectsStats,
   verifyProject,
+  getProjectChangeHistory,
+  updateProjectExecutiveFields,
   type DevelopmentProject,
+  type ProjectChange,
+  type ProjectExecutiveUpdate,
   type ProjectFilters,
   type ProjectInput,
   type ProjectStats,
@@ -123,6 +133,22 @@ const initialForm: ProjectInput = {
 const formatNumber = (value: number, maximumFractionDigits = 0) =>
   new Intl.NumberFormat('ar-LY', { maximumFractionDigits }).format(value)
 
+const fieldLabels: Record<string, string> = {
+  status: 'حالة المشروع',
+  completion_percentage: 'نسبة الإنجاز',
+  estimated_budget: 'الميزانية التقديرية',
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character] ?? character)
+}
+
 function KpiCard({
   label,
   value,
@@ -185,6 +211,16 @@ export default function ProjectsCommandCenter({
   const [errorMessage, setErrorMessage] = useState(initialError)
   const [successMessage, setSuccessMessage] = useState('')
   const [verifyingProjectId, setVerifyingProjectId] = useState<string | null>(null)
+  const [presentationMode, setPresentationMode] = useState(false)
+  const [detailsProject, setDetailsProject] = useState<DevelopmentProject | null>(null)
+  const [changeHistory, setChangeHistory] = useState<ProjectChange[]>([])
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [executiveUpdate, setExecutiveUpdate] = useState<ProjectExecutiveUpdate>({
+    status: projectStatuses[0],
+    completion_percentage: 0,
+    estimated_budget: 0,
+  })
+  const [formValidationMessage, setFormValidationMessage] = useState('')
 
   const municipalityOptions = useMemo(() => {
     const values = new Set([...municipalities, ...initialProjects.map((project) => project.municipality)])
@@ -204,6 +240,17 @@ export default function ProjectsCommandCenter({
     return projectSectors
       .map((sector) => ({ sector, count: counts.get(sector) ?? 0 }))
       .filter((entry) => entry.count > 0)
+  }, [projects])
+  const executiveSummary = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    const overdueProjects = projects.filter((project) =>
+      project.end_date && project.end_date < today && project.status !== 'منجز',
+    ).length
+    const stoppedProjects = projects.filter((project) => project.status === 'متوقف').length
+    const averageCompletion = projects.length
+      ? projects.reduce((total, project) => total + (Number(project.completion_percentage) || 0), 0) / projects.length
+      : 0
+    return { totalProjects: projects.length, overdueProjects, stoppedProjects, averageCompletion }
   }, [projects])
 
   const applyFilters = async (nextFilters: ProjectFilters) => {
@@ -231,6 +278,32 @@ export default function ProjectsCommandCenter({
 
   const submitProject = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (form.area_size < 0) {
+      setFormValidationMessage('المساحة لا يمكن أن تكون سالبة.')
+      setActiveTab('basic')
+      return
+    }
+    if (form.estimated_budget < 0) {
+      setFormValidationMessage('الميزانية لا يمكن أن تكون سالبة.')
+      setActiveTab('finance')
+      return
+    }
+    if ((form.latitude === null) !== (form.longitude === null)) {
+      setFormValidationMessage('أدخل خط العرض والطول معاً، أو اترك الإحداثيات فارغة.')
+      setActiveTab('basic')
+      return
+    }
+    if (form.latitude !== null && (form.latitude < -90 || form.latitude > 90)) {
+      setFormValidationMessage('خط العرض يجب أن يكون بين ‎-90 و90 درجة.')
+      setActiveTab('basic')
+      return
+    }
+    if (form.longitude !== null && (form.longitude < -180 || form.longitude > 180)) {
+      setFormValidationMessage('خط الطول يجب أن يكون بين ‎-180 و180 درجة.')
+      setActiveTab('basic')
+      return
+    }
+    setFormValidationMessage('')
     setBusy(true)
     setErrorMessage('')
     setSuccessMessage('')
@@ -240,7 +313,9 @@ export default function ProjectsCommandCenter({
         setErrorMessage(result.error)
         return
       }
-      setSuccessMessage(`أُضيف المشروع ${result.project.project_code} بنجاح.`)
+      setSuccessMessage('auditWarning' in result && result.auditWarning
+        ? result.auditWarning
+        : `أُضيف المشروع ${result.project.project_code} بنجاح.`)
       setForm(initialForm)
       setActiveTab('basic')
       setModalOpen(false)
@@ -269,7 +344,6 @@ export default function ProjectsCommandCenter({
         setErrorMessage(result.error)
         return
       }
-
       setProjects((current) => current.map((item) => item.id === project.id ? result.project : item))
       if (view === 'dashboard') {
         const statsResult = await getProjectsStats()
@@ -282,6 +356,97 @@ export default function ProjectsCommandCenter({
     } finally {
       setVerifyingProjectId(null)
     }
+  }
+
+  const openProjectDetails = async (project: DevelopmentProject) => {
+    setErrorMessage('')
+    setSuccessMessage('')
+    setDetailsProject(project)
+    setExecutiveUpdate({
+      status: project.status,
+      completion_percentage: Number(project.completion_percentage) || 0,
+      estimated_budget: Number(project.estimated_budget) || 0,
+    })
+    setChangeHistory([])
+    setDetailLoading(true)
+    try {
+      const result = await getProjectChangeHistory(project.id)
+      if ('error' in result) setErrorMessage(result.error)
+      else setChangeHistory(result.changes)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'تعذر تحميل سجل تغييرات المشروع.')
+    } finally {
+      setDetailLoading(false)
+    }
+  }
+
+  const saveExecutiveUpdate = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!detailsProject) return
+    setBusy(true)
+    setErrorMessage('')
+    setSuccessMessage('')
+    try {
+      const result = await updateProjectExecutiveFields(detailsProject.id, executiveUpdate)
+      if ('error' in result) {
+        setErrorMessage(result.error)
+        return
+      }
+      setProjects((current) => current.map((item) => item.id === result.project.id ? result.project : item))
+      setDetailsProject(result.project)
+      setSuccessMessage(result.auditWarning ?? `تم تحديث بيانات المشروع ${result.project.project_code}.`)
+      const historyResult = await getProjectChangeHistory(result.project.id)
+      if ('changes' in historyResult) setChangeHistory(historyResult.changes)
+      else setErrorMessage(historyResult.error)
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'تعذر تحديث بيانات المشروع.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const exportProjectsCsv = () => {
+    const headers = ['كود المشروع', 'اسم المشروع', 'القطاع', 'البلدية', 'الأولوية', 'الحالة', 'نسبة الإنجاز', 'المساحة (هكتار)', 'الميزانية التقديرية (د.ل)', 'مصدر التمويل']
+    const rows = visibleProjects.map((project) => [
+      project.project_code,
+      project.project_name,
+      project.sector,
+      project.municipality,
+      project.priority_level,
+      project.status,
+      String(project.completion_percentage),
+      String(project.area_size),
+      String(project.estimated_budget),
+      project.funding_source,
+    ])
+    const csv = `\uFEFF${[headers, ...rows].map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(',')).join('\r\n')}`
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'projects-report.csv'
+    anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const printProjectsReport = () => {
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) {
+      setErrorMessage('تعذر فتح نافذة التقرير. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.')
+      return
+    }
+    printWindow.opener = null
+    const tableRows = visibleProjects.map((project) => `<tr>
+      <td>${escapeHtml(project.project_code)}</td><td>${escapeHtml(project.project_name)}</td>
+      <td>${escapeHtml(project.sector)}</td><td>${escapeHtml(project.municipality)}</td>
+      <td>${escapeHtml(project.status)}</td><td>${escapeHtml(formatNumber(Number(project.completion_percentage) || 0))}%</td>
+      <td>${escapeHtml(formatNumber(Number(project.estimated_budget) || 0))} د.ل</td>
+    </tr>`).join('')
+    printWindow.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير قاعدة المشاريع</title>
+      <style>body{font-family:Arial,sans-serif;color:#17212b;padding:24px}h1{font-size:22px}p{color:#475569}table{border-collapse:collapse;width:100%;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:9px;text-align:right;font-size:12px}th{background:#e2e8f0}@media print{body{padding:0}}</style>
+      </head><body><h1>تقرير قاعدة المشاريع</h1><p>عدد المشاريع: ${escapeHtml(formatNumber(visibleProjects.length))} · يتضمن التقرير البحث والفلاتر النشطة</p>
+      <table><thead><tr><th>الكود</th><th>المشروع</th><th>القطاع</th><th>البلدية</th><th>الحالة</th><th>الإنجاز</th><th>الميزانية</th></tr></thead><tbody>${tableRows}</tbody></table>
+      <script>window.addEventListener('load',()=>window.print())</script></body></html>`)
+    printWindow.document.close()
   }
 
   const filtersView = (
@@ -338,14 +503,17 @@ export default function ProjectsCommandCenter({
         <input
           required={required}
           type={type}
-          min={type === 'number' ? 0 : undefined}
+          min={type === 'number' && !['area_size', 'estimated_budget'].includes(String(key)) ? 0 : undefined}
           max={type === 'number' && String(key).includes('percentage') ? 100 : undefined}
           step={type === 'number' ? 'any' : undefined}
           value={String(form[key])}
-          onChange={(event) => setForm({
-            ...form,
-            [key]: type === 'number' ? Number(event.target.value) : event.target.value,
-          })}
+          onChange={(event) => {
+            setFormValidationMessage('')
+            setForm({
+              ...form,
+              [key]: type === 'number' ? Number(event.target.value) : event.target.value,
+            })
+          }}
           className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white outline-none focus:border-amber-300"
         />
       )}
@@ -370,13 +538,28 @@ export default function ProjectsCommandCenter({
               </p>
               {view === 'dashboard' && <p className="mt-4 text-xs font-semibold tracking-widest text-teal-200">جهاز تنمية وتطوير الجنوب · لوحة الموقف التنفيذي</p>}
             </div>
-            <button
-              type="button"
-              onClick={() => { setErrorMessage(''); setModalOpen(true) }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 font-black text-white shadow-lg shadow-teal-950/30 transition-all duration-300 hover:scale-[1.02] hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            >
-              <FilePlus2 size={19} aria-hidden="true" /> إضافة مشروع جديد
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {view === 'dashboard' && (
+                <button
+                  type="button"
+                  aria-pressed={presentationMode}
+                  onClick={() => setPresentationMode((current) => !current)}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-200/30 bg-white/5 px-4 py-3 font-bold text-amber-100 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  {presentationMode ? <MonitorX size={18} aria-hidden="true" /> : <MonitorPlay size={18} aria-hidden="true" />}
+                  {presentationMode ? 'إنهاء وضع العرض' : 'وضع العرض'}
+                </button>
+              )}
+              {!presentationMode && (
+                <button
+                  type="button"
+                  onClick={() => { setErrorMessage(''); setFormValidationMessage(''); setModalOpen(true) }}
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 font-black text-white shadow-lg shadow-teal-950/30 transition-all duration-300 hover:scale-[1.02] hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                >
+                  <FilePlus2 size={19} aria-hidden="true" /> إضافة مشروع جديد
+                </button>
+              )}
+            </div>
           </div>
           <div className="relative mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-xs text-slate-400">
             <span className="inline-flex items-center gap-2 text-slate-200"><span className="h-2 w-2 animate-pulse rounded-full bg-teal-300" /> {view === 'dashboard' ? 'لوحة المتابعة متصلة' : 'قاعدة المشاريع متصلة'}</span>
@@ -397,6 +580,20 @@ export default function ProjectsCommandCenter({
         )}
 
         {view === 'dashboard' && <>
+        <section aria-label="الملخص التنفيذي" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: 'إجمالي المشاريع', value: formatNumber(executiveSummary.totalProjects), note: 'ضمن المحفظة' },
+            { label: 'نسبة الإنجاز العامة', value: `${formatNumber(executiveSummary.averageCompletion, 1)}٪`, note: 'متوسط إنجاز المحفظة' },
+            { label: 'المتأخرة / المتوقفة', value: `${formatNumber(executiveSummary.overdueProjects)} / ${formatNumber(executiveSummary.stoppedProjects)}`, note: 'مشروعاً متأخراً / متوقفاً' },
+            { label: 'الفرص الاستثمارية', value: formatNumber(stats.investmentOpportunitiesCount), note: 'فرصة متاحة' },
+          ].map(({ label, value, note }) => (
+            <article key={label} className="project-kpi-card rounded-2xl border p-4 backdrop-blur-md">
+              <p className="text-xs font-bold text-amber-100">{label}</p>
+              <p className="mt-2 text-2xl font-black text-white tabular-nums">{value}</p>
+              <p className="mt-1 text-xs text-slate-300">{note}</p>
+            </article>
+          ))}
+        </section>
         <section aria-label="مؤشرات الأداء الرئيسية" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="إجمالي المشاريع" value={formatNumber(stats.totalProjects)} unit="مشروع في المحفظة" icon={Building2} accent="bg-teal-400" iconTone="text-teal-200" note="المشاريع الموثقة" />
           <KpiCard label="المشاريع قيد التنفيذ" value={stats.inProgressProjects ? formatNumber(stats.inProgressProjects) : 'لم يتم إدخال بيانات بعد'} unit="مشروع" icon={Activity} accent="bg-teal-400" iconTone="text-teal-200" note="من المشاريع الموثقة" />
@@ -618,9 +815,22 @@ export default function ProjectsCommandCenter({
                 <h2 className="text-xl font-black">سجل المشاريع</h2>
                 <p className="mt-1 text-sm text-slate-500">البحث في المشاريع وتصفية بياناتها حسب معايير المحفظة</p>
               </div>
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300">{formatNumber(visibleProjects.length)} مشروع</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300">{formatNumber(visibleProjects.length)} مشروع</span>
+                <button type="button" onClick={exportProjectsCsv} className="inline-flex items-center gap-2 rounded-lg border border-amber-200/20 bg-white/5 px-3 py-2 text-xs font-bold text-amber-100 transition hover:bg-white/10">
+                  <Download size={15} aria-hidden="true" /> تصدير CSV
+                </button>
+                <button type="button" onClick={printProjectsReport} className="inline-flex items-center gap-2 rounded-lg border border-teal-200/20 bg-white/5 px-3 py-2 text-xs font-bold text-teal-100 transition hover:bg-white/10">
+                  <Printer size={15} aria-hidden="true" /> تقرير للطباعة
+                </button>
+              </div>
             </div>
             {filtersView}
+            {(search || Object.values(filters).some(Boolean)) && (
+              <button type="button" onClick={() => { setSearch(''); void applyFilters({}) }} className="mt-3 text-xs font-bold text-teal-200 underline underline-offset-4 hover:text-white">
+                إعادة ضبط البحث والفلاتر
+              </button>
+            )}
           </div>
           {busy && <div className="h-1 animate-pulse bg-gradient-to-l from-amber-300 via-sky-400 to-emerald-400" />}
           <div className="overflow-x-auto">
@@ -636,7 +846,7 @@ export default function ProjectsCommandCenter({
                   <th className="px-4 py-4">الميزانية التقديرية</th>
                   <th className="px-4 py-4">مصدر التمويل</th>
                   <th className="px-4 py-4">حالة البيانات</th>
-                  {canVerify && <th className="px-4 py-4">الإجراءات</th>}
+                  <th className="px-4 py-4">التفاصيل والإجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.06]">
@@ -676,23 +886,32 @@ export default function ProjectsCommandCenter({
                         {project.is_verified ? 'موثق' : 'غير موثق'}
                       </span>
                     </td>
-                    {canVerify && (
-                      <td className="px-4 py-4">
-                        {!project.is_verified ? (
-                          <button
-                            type="button"
-                            onClick={() => void handleVerifyProject(project)}
-                            disabled={verifyingProjectId === project.id}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-wait disabled:opacity-50"
-                          >
-                            <Check size={14} aria-hidden="true" />
-                            {verifyingProjectId === project.id ? 'جارٍ التحقق...' : 'التحقق'}
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-500">مكتمل</span>
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void openProjectDetails(project)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300/20 bg-amber-300/5 px-2.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-300/10"
+                        >
+                          <History size={14} aria-hidden="true" /> التفاصيل
+                        </button>
+                        {canVerify && !presentationMode && (
+                          !project.is_verified ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleVerifyProject(project)}
+                              disabled={verifyingProjectId === project.id}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-400/20 disabled:cursor-wait disabled:opacity-50"
+                            >
+                              <Check size={14} aria-hidden="true" />
+                              {verifyingProjectId === project.id ? 'جارٍ التحقق...' : 'التحقق'}
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-500">مكتمل</span>
+                          )
                         )}
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -700,11 +919,15 @@ export default function ProjectsCommandCenter({
             {!visibleProjects.length && (
               <div className="px-6 py-14 text-center">
                 <Building2 className="mx-auto mb-3 text-slate-600" size={32} aria-hidden="true" />
-                <p className="font-semibold text-slate-300">{search ? 'لا توجد مشاريع تطابق البحث' : 'لا توجد مشاريع مطابقة'}</p>
-                <p className="mt-1 text-sm text-slate-300">أضف مشروعاً جديداً أو غيّر معايير التصفية.</p>
-                <button type="button" onClick={() => { setErrorMessage(''); setModalOpen(true) }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
-                  <Plus size={17} aria-hidden="true" /> إضافة مشروع جديد
-                </button>
+                <p className="font-semibold text-slate-200">{search || Object.values(filters).some(Boolean) ? 'لا توجد نتائج لهذه المعايير.' : 'لا توجد مشاريع في قاعدة البيانات بعد.'}</p>
+                <p className="mt-1 text-sm text-slate-300">{search || Object.values(filters).some(Boolean) ? 'أعد ضبط البحث والفلاتر لعرض جميع المشاريع.' : 'أضف أول مشروع لبدء بناء المحفظة.'}</p>
+                {search || Object.values(filters).some(Boolean) ? (
+                  <button type="button" onClick={() => { setSearch(''); void applyFilters({}) }} className="mt-5 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600">إعادة ضبط الفلاتر</button>
+                ) : !presentationMode && (
+                  <button type="button" onClick={() => { setErrorMessage(''); setFormValidationMessage(''); setModalOpen(true) }} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                    <Plus size={17} aria-hidden="true" /> إضافة أول مشروع
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -741,6 +964,7 @@ export default function ProjectsCommandCenter({
             </div>
 
             <form onSubmit={submitProject} className="project-form-fields">
+              {formValidationMessage && <p role="alert" className="mb-4 rounded-xl border border-rose-300/30 bg-rose-400/10 p-3 text-sm text-rose-100">{formValidationMessage}</p>}
               <div className="max-h-[55vh] min-h-64 overflow-y-auto p-5 sm:p-6">
                 {activeTab === 'basic' && (
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -754,11 +978,9 @@ export default function ProjectsCommandCenter({
                       خط العرض (Latitude)
                       <input
                         type="number"
-                        min={-90}
-                        max={90}
                         step="any"
                         value={form.latitude ?? ''}
-                        onChange={(event) => setForm({ ...form, latitude: event.target.value === '' ? null : Number(event.target.value) })}
+                        onChange={(event) => { setFormValidationMessage(''); setForm({ ...form, latitude: event.target.value === '' ? null : Number(event.target.value) }) }}
                         className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white outline-none focus:border-amber-300"
                       />
                     </label>
@@ -766,11 +988,9 @@ export default function ProjectsCommandCenter({
                       خط الطول (Longitude)
                       <input
                         type="number"
-                        min={-180}
-                        max={180}
                         step="any"
                         value={form.longitude ?? ''}
-                        onChange={(event) => setForm({ ...form, longitude: event.target.value === '' ? null : Number(event.target.value) })}
+                        onChange={(event) => { setFormValidationMessage(''); setForm({ ...form, longitude: event.target.value === '' ? null : Number(event.target.value) }) }}
                         className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2.5 text-white outline-none focus:border-amber-300"
                       />
                     </label>
@@ -861,6 +1081,83 @@ export default function ProjectsCommandCenter({
                 </div>
               </footer>
             </form>
+          </section>
+        </div>
+      )}
+
+      {detailsProject && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-6">
+          <section role="dialog" aria-modal="true" aria-labelledby="project-details-title" className="my-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-amber-200/20 bg-[#0c1724] text-white shadow-2xl">
+            <header className="flex items-start justify-between gap-4 border-b border-white/10 p-5 sm:p-6">
+              <div>
+                <p className="text-xs font-bold text-amber-200">{detailsProject.project_code}</p>
+                <h2 id="project-details-title" className="mt-1 text-xl font-black">{detailsProject.project_name}</h2>
+                <p className="mt-2 text-sm text-slate-300">{detailsProject.sector} · {detailsProject.municipality}</p>
+                <p className="mt-2 text-xs text-teal-100">
+                  {changeHistory[0]
+                    ? `آخر تحديث مسجل: ${new Intl.DateTimeFormat('ar-LY', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(changeHistory[0].created_at))}`
+                    : `لا توجد تحديثات مسجلة؛ تاريخ الإضافة: ${new Intl.DateTimeFormat('ar-LY', { dateStyle: 'medium' }).format(new Date(detailsProject.created_at))}`}
+                </p>
+              </div>
+              <button type="button" onClick={() => setDetailsProject(null)} aria-label="إغلاق تفاصيل المشروع" className="rounded-lg p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"><X size={20} /></button>
+            </header>
+
+            {errorMessage && <p role="alert" className="mx-5 mt-4 rounded-lg border border-rose-400/30 bg-rose-400/10 p-3 text-sm text-rose-200">{errorMessage}</p>}
+            {successMessage && <p role="status" className="mx-5 mt-4 rounded-lg border border-teal-300/25 bg-teal-300/10 p-3 text-sm text-teal-100">{successMessage}</p>}
+            {!presentationMode && (
+              <form onSubmit={saveExecutiveUpdate} className="grid gap-4 border-b border-white/10 p-5 sm:grid-cols-3 sm:p-6">
+                <label className="text-sm font-semibold text-slate-200">
+                  حالة المشروع
+                  <select value={executiveUpdate.status} onChange={(event) => setExecutiveUpdate({ ...executiveUpdate, status: event.target.value })} className="mt-1.5 w-full rounded-xl border border-amber-200/30 bg-slate-950 px-3 py-2.5 text-white">
+                    {projectStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
+                  </select>
+                </label>
+                <label className="text-sm font-semibold text-slate-200">
+                  نسبة الإنجاز (%)
+                  <input type="number" min={0} max={100} step="0.1" required value={executiveUpdate.completion_percentage} onChange={(event) => setExecutiveUpdate({ ...executiveUpdate, completion_percentage: Number(event.target.value) })} className="mt-1.5 w-full rounded-xl border border-amber-200/30 bg-slate-950 px-3 py-2.5 text-white" />
+                </label>
+                <label className="text-sm font-semibold text-slate-200">
+                  الميزانية التقديرية (د.ل)
+                  <input type="number" min={0} step="any" required value={executiveUpdate.estimated_budget} onChange={(event) => setExecutiveUpdate({ ...executiveUpdate, estimated_budget: Number(event.target.value) })} className="mt-1.5 w-full rounded-xl border border-amber-200/30 bg-slate-950 px-3 py-2.5 text-white" />
+                </label>
+                <div className="flex justify-end sm:col-span-3">
+                  <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-teal-600 disabled:cursor-wait disabled:opacity-60">
+                    <Save size={16} aria-hidden="true" /> {busy ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <section className="max-h-[45vh] overflow-y-auto p-5 sm:p-6">
+              <h3 className="mb-4 flex items-center gap-2 font-bold text-slate-100"><History size={17} className="text-amber-200" aria-hidden="true" /> سجل التدقيق</h3>
+              {detailLoading ? (
+                <p role="status" className="text-sm text-slate-300">جارٍ تحميل سجل التغييرات...</p>
+              ) : changeHistory.length ? (
+                <ol className="space-y-3">
+                  {changeHistory.map((change) => (
+                    <li key={change.id} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                      <div className="flex flex-wrap justify-between gap-2 text-xs">
+                        <span className="font-bold text-teal-100">{change.action} · {change.actor_name || 'مستخدم المنظومة'}</span>
+                        <time className="text-slate-400">{new Intl.DateTimeFormat('ar-LY', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(change.created_at))}</time>
+                      </div>
+                      <ul className="mt-2 space-y-1 text-sm text-slate-300">
+                        {Object.entries(change.changed_fields ?? {}).map(([field, values]) => {
+                          const formatValue = (value: string | number | null) => {
+                            if (value === null) return '—'
+                            if (field === 'completion_percentage') return `${formatNumber(Number(value), 1)}٪`
+                            if (field === 'estimated_budget') return `${formatNumber(Number(value))} د.ل`
+                            return String(value)
+                          }
+                          return <li key={field}>{fieldLabels[field] ?? field}: {formatValue(values.before)} ← {formatValue(values.after)}</li>
+                        })}
+                      </ul>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300">لا توجد تغييرات مسجلة بعد. تاريخ الإنشاء هو آخر نشاط متاح.</p>
+              )}
+            </section>
           </section>
         </div>
       )}

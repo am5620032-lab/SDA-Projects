@@ -921,6 +921,36 @@ export interface AdminDatabase {
         }
         Relationships: []
       }
+      project_change_logs: {
+        Row: {
+          id: string
+          project_id: string
+          actor_id: string | null
+          actor_name: string | null
+          action: 'إضافة' | 'تحديث'
+          changed_fields: Record<string, { before: number | string | null; after: number | string | null }>
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          project_id: string
+          actor_id?: string | null
+          actor_name?: string | null
+          action: 'إضافة' | 'تحديث'
+          changed_fields?: Record<string, { before: number | string | null; after: number | string | null }>
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          project_id?: string
+          actor_id?: string | null
+          actor_name?: string | null
+          action?: 'إضافة' | 'تحديث'
+          changed_fields?: Record<string, { before: number | string | null; after: number | string | null }>
+          created_at?: string
+        }
+        Relationships: []
+      }
       project_tracking: {
         Row: {
           id: string

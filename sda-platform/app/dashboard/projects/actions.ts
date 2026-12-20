@@ -72,6 +72,20 @@ export interface ProjectInput {
   longitude: number | null
 }
 
+export interface ProjectChange {
+  id: string
+  action: 'إضافة' | 'تحديث'
+  actor_name: string | null
+  changed_fields: Record<string, { before: number | string | null; after: number | string | null }> | null
+  created_at: string
+}
+
+export interface ProjectExecutiveUpdate {
+  status: string
+  completion_percentage: number
+  estimated_budget: number
+}
+
 export interface ProjectStatusCount {
   status: string
   count: number
@@ -133,7 +147,7 @@ async function getAuthorizedAdminClient() {
   }
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
-  return { client: adminResult.client }
+  return { actor: actorResult.actor, client: adminResult.client }
 }
 
 function isValidChoice(value: string, choices: readonly string[]): boolean {
@@ -181,7 +195,7 @@ export async function verifyProject(
 
 export async function createProject(
   input: ProjectInput,
-): Promise<{ success: true; project: DevelopmentProject } | { error: string }> {
+): Promise<{ success: true; project: DevelopmentProject; auditWarning?: string } | { error: string }> {
   const context = await getAuthorizedAdminClient()
   if ('error' in context) return context
   if (!input || typeof input !== 'object') return { error: 'بيانات المشروع غير صالحة.' }
@@ -290,9 +304,112 @@ export async function createProject(
     .single()
 
   if (error) return { error: `تعذر حفظ المشروع: ${error.message}` }
+  const { error: auditError } = await context.client.from('project_change_logs').insert({
+    project_id: data.id,
+    actor_id: context.actor.id,
+    actor_name: context.actor.fullName,
+    action: 'إضافة',
+    changed_fields: {
+      status: { before: null, after: data.status },
+      completion_percentage: { before: null, after: data.completion_percentage },
+      estimated_budget: { before: null, after: data.estimated_budget },
+    },
+  })
   revalidatePath('/dashboard/projects')
   revalidatePath('/dashboard/projects/database')
-  return { success: true, project: data }
+  return {
+    success: true,
+    project: data,
+    ...(auditError ? { auditWarning: `تم حفظ المشروع، لكن تعذر تسجيله في سجل التدقيق: ${auditError.message}` } : {}),
+  }
+}
+
+export async function updateProjectExecutiveFields(
+  projectId: string,
+  update: ProjectExecutiveUpdate,
+): Promise<{ success: true; project: DevelopmentProject; auditWarning?: string } | { error: string }> {
+  if (typeof projectId !== 'string'
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
+    return { error: 'معرّف المشروع غير صالح.' }
+  }
+  if (!update || !isValidChoice(update.status, projectStatuses)) return { error: 'حالة المشروع غير صالحة.' }
+  if (!Number.isFinite(update.completion_percentage)
+    || update.completion_percentage < 0
+    || update.completion_percentage > 100) {
+    return { error: 'نسبة الإنجاز يجب أن تكون بين 0 و100.' }
+  }
+  if (!Number.isFinite(update.estimated_budget)
+    || update.estimated_budget < 0
+    || update.estimated_budget > 1_000_000_000_000_000) {
+    return { error: 'الميزانية يجب أن تكون رقماً موجباً أو صفراً ضمن الحد المسموح.' }
+  }
+
+  const context = await getAuthorizedAdminClient()
+  if ('error' in context) return context
+
+  const { data: previous, error: previousError } = await context.client
+    .from('development_projects')
+    .select('id, status, completion_percentage, estimated_budget')
+    .eq('id', projectId)
+    .maybeSingle()
+  if (previousError) return { error: `تعذر جلب بيانات المشروع قبل التحديث: ${previousError.message}` }
+  if (!previous) return { error: 'المشروع المطلوب غير موجود.' }
+
+  const changedFields: NonNullable<ProjectChange['changed_fields']> = {}
+  if (previous.status !== update.status) changedFields.status = { before: previous.status, after: update.status }
+  if (Number(previous.completion_percentage) !== update.completion_percentage) {
+    changedFields.completion_percentage = { before: Number(previous.completion_percentage), after: update.completion_percentage }
+  }
+  if (Number(previous.estimated_budget) !== update.estimated_budget) {
+    changedFields.estimated_budget = { before: Number(previous.estimated_budget), after: update.estimated_budget }
+  }
+  if (!Object.keys(changedFields).length) return { error: 'لم يتم تغيير أي بيانات.' }
+
+  const { data: project, error: updateError } = await context.client
+    .from('development_projects')
+    .update({
+      status: update.status,
+      completion_percentage: update.completion_percentage,
+      estimated_budget: update.estimated_budget,
+    })
+    .eq('id', projectId)
+    .select('*')
+    .single()
+  if (updateError) return { error: `تعذر تحديث المشروع: ${updateError.message}` }
+
+  const { error: auditError } = await context.client.from('project_change_logs').insert({
+    project_id: projectId,
+    actor_id: context.actor.id,
+    actor_name: context.actor.fullName,
+    action: 'تحديث',
+    changed_fields: changedFields,
+  })
+  revalidatePath('/dashboard/projects')
+  revalidatePath('/dashboard/projects/database')
+  return {
+    success: true,
+    project,
+    ...(auditError ? { auditWarning: `تم تحديث المشروع، لكن تعذر تسجيل التغيير في سجل التدقيق: ${auditError.message}` } : {}),
+  }
+}
+
+export async function getProjectChangeHistory(
+  projectId: string,
+): Promise<{ changes: ProjectChange[] } | { error: string }> {
+  if (typeof projectId !== 'string'
+    || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId)) {
+    return { error: 'معرّف المشروع غير صالح.' }
+  }
+  const context = await getAuthorizedAdminClient()
+  if ('error' in context) return context
+  const { data, error } = await context.client
+    .from('project_change_logs')
+    .select('id, action, actor_name, changed_fields, created_at')
+    .eq('project_id', projectId)
+    .order('created_at', { ascending: false })
+    .limit(20)
+  if (error) return { error: `تعذر جلب سجل تغييرات المشروع: ${error.message}` }
+  return { changes: data ?? [] }
 }
 
 export async function getProjects(

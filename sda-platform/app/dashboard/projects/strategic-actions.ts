@@ -162,7 +162,9 @@ export async function getProjectTracking(): Promise<{ rows: TrackingRow[] } | { 
   return { rows }
 }
 
-export async function addProjectTracking(formData: FormData): Promise<{ success: true } | { error: string }> {
+export async function addProjectTracking(
+  formData: FormData,
+): Promise<{ success: true; auditWarning?: string } | { error: string }> {
   const context = await getStrategicClient()
   if ('error' in context) return context
 
@@ -180,6 +182,14 @@ export async function addProjectTracking(formData: FormData): Promise<{ success:
   if (contractorName.length > 200 || delayReasons.length > 2000) {
     return { error: 'اسم المقاول أو أسباب التأخير تتجاوز الحد المسموح.' }
   }
+
+  const { data: projectBefore, error: projectBeforeError } = await context.client
+    .from('development_projects')
+    .select('completion_percentage')
+    .eq('id', projectId)
+    .maybeSingle()
+  if (projectBeforeError) return { error: `تعذر التحقق من المشروع: ${projectBeforeError.message}` }
+  if (!projectBefore) return { error: 'المشروع المحدد غير موجود.' }
 
   let uploadedPath: string | null = null
   if (photoValue instanceof File && photoValue.size > 0) {
@@ -220,9 +230,24 @@ export async function addProjectTracking(formData: FormData): Promise<{ success:
     return { error: `تعذر حفظ التحديث الميداني: ${error.message}` }
   }
 
+  const previousCompletion = Number(projectBefore.completion_percentage) || 0
+  let auditWarning: string | undefined
+  if (previousCompletion !== completionValue) {
+    const { error: auditError } = await context.client.from('project_change_logs').insert({
+      project_id: projectId,
+      actor_id: context.actor.id,
+      actor_name: context.actor.fullName,
+      action: 'تحديث',
+      changed_fields: {
+        completion_percentage: { before: previousCompletion, after: completionValue },
+      },
+    })
+    if (auditError) auditWarning = `تم حفظ التحديث، لكن تعذر تسجيل التغيير في سجل التدقيق: ${auditError.message}`
+  }
+
   revalidatePath('/dashboard/projects')
   revalidatePath('/dashboard/projects/tracking')
-  return { success: true }
+  return { success: true, ...(auditWarning ? { auditWarning } : {}) }
 }
 
 export async function getProjectFinance(): Promise<{ rows: FinanceRow[] } | { error: string }> {

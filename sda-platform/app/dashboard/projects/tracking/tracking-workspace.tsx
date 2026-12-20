@@ -37,7 +37,9 @@ export default function TrackingWorkspace({
         setError(result.error)
         return
       }
-      setSuccess('تم حفظ التحديث الميداني بنجاح.')
+      setSuccess('auditWarning' in result && result.auditWarning
+        ? result.auditWarning
+        : 'تم حفظ التحديث الميداني بنجاح.')
       setFormOpen(false)
       formElement.reset()
       router.refresh()
@@ -68,7 +70,7 @@ export default function TrackingWorkspace({
         {formOpen && (
           <form onSubmit={submitUpdate} className="mb-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2">
             {!projects.length && (
-              <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-sm text-amber-100 md:col-span-2">
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-sm text-amber-100 md:col-span-2">
                 <span>لا يمكن تسجيل تحديث قبل إضافة مشروع إلى المحفظة.</span>
                 <Link href="/dashboard/projects/database" className="font-bold text-teal-200 underline underline-offset-4 hover:text-white">الانتقال إلى قاعدة المشاريع</Link>
               </div>
