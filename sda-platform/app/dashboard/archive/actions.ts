@@ -35,9 +35,12 @@ export interface ArchiveDocument {
   id: string
   document_number: string
   document_name: string
+  document_summary: string | null
   document_type: string
   classification: string
   employee_id: string | null
+  project_id: string | null
+  field_visit_id: string | null
   file_url: string
   file_type: string
   source_entity: string | null
@@ -47,7 +50,6 @@ export interface ArchiveDocument {
   status: string
   uploaded_by: string
   created_at: string
-  download_url: string
 }
 
 export interface ArchiveEmployeeOption {
@@ -55,13 +57,22 @@ export interface ArchiveEmployeeOption {
   full_name: string
 }
 
+export interface ArchiveLinkOption {
+  id: string
+  kind: 'project' | 'field_visit'
+  label: string
+}
+
 export interface ArchiveUploadTicket {
   fileIndex: number
   documentNumber: string
   documentName: string
+  documentSummary: string | null
   documentType: string
   classification: string
   employeeId: string | null
+  projectId: string | null
+  fieldVisitId: string | null
   filePath: string
   fileType: string
   sourceEntity: string
@@ -124,9 +135,12 @@ function getUploadTicketSignature(actorId: string, ticket: ArchiveUploadedDocume
     ticket.fileIndex,
     ticket.documentNumber,
     ticket.documentName,
+    ticket.documentSummary,
     ticket.documentType,
     ticket.classification,
     ticket.employeeId,
+    ticket.projectId,
+    ticket.fieldVisitId,
     ticket.filePath,
     ticket.fileType,
     ticket.sourceEntity,
@@ -154,7 +168,7 @@ export async function generateDocumentNumber(type: string): Promise<
 }
 
 async function writeAudit(
-  action: 'add' | 'update' | 'delete',
+  action: 'add' | 'update' | 'delete' | 'download',
   details: string,
 ): Promise<string | undefined> {
   try {
@@ -175,6 +189,8 @@ export async function uploadArchiveDocument(formData: FormData): Promise<{
   const typeValue = formData.get('document_type')
   const classificationValue = formData.get('classification')
   const employeeValue = formData.get('employee_id')
+  const linkedEntityValue = formData.get('linked_entity')
+  const documentSummaryValue = formData.get('document_summary')
   const manifestValue = formData.get('file_manifest')
   const sourceEntityValue = formData.get('source_entity')
   const destinationEntityValue = formData.get('destination_entity')
@@ -188,6 +204,8 @@ export async function uploadArchiveDocument(formData: FormData): Promise<{
     || typeof classificationValue !== 'string'
     || !['normal', 'important', 'secret'].includes(classificationValue)
     || (employeeValue !== null && typeof employeeValue !== 'string')
+    || (linkedEntityValue !== null && typeof linkedEntityValue !== 'string')
+    || (documentSummaryValue !== null && typeof documentSummaryValue !== 'string')
     || typeof sourceEntityValue !== 'string'
     || typeof destinationEntityValue !== 'string'
     || (externalSourceNameValue !== null && typeof externalSourceNameValue !== 'string')
@@ -196,6 +214,41 @@ export async function uploadArchiveDocument(formData: FormData): Promise<{
     || (documentDateValue !== null && typeof documentDateValue !== 'string')
     || typeof manifestValue !== 'string'
   ) return { error: 'يرجى اختيار نوع المستند وتصنيفه.' }
+  const documentSummary = typeof documentSummaryValue === 'string'
+    ? documentSummaryValue.trim() || null
+    : null
+  if (documentSummary && documentSummary.length > 500) {
+    return { error: 'ملخص المستند يجب ألا يتجاوز 500 حرف.' }
+  }
+  let projectId: string | null = null
+  let fieldVisitId: string | null = null
+  const linkedEntity = typeof linkedEntityValue === 'string' ? linkedEntityValue : ''
+  if (linkedEntity) {
+    const [kind, id, ...extra] = linkedEntity.split(':')
+    if (
+      extra.length
+      || !id
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)
+      || (kind !== 'project' && kind !== 'field_visit')
+    ) return { error: 'المشروع أو الزيارة المرتبطة غير صالحة.' }
+    if (kind === 'project') {
+      const { data: project, error } = await context.client.from('development_projects')
+        .select('id')
+        .eq('id', id)
+        .maybeSingle()
+      if (error) return { error: `تعذر التحقق من المشروع المرتبط: ${error.message}` }
+      if (!project) return { error: 'المشروع المرتبط بالمستند غير موجود.' }
+      projectId = id
+    } else {
+      const { data: visit, error } = await context.client.from('field_visits')
+        .select('id')
+        .eq('id', id)
+        .maybeSingle()
+      if (error) return { error: `تعذر التحقق من الزيارة المرتبطة: ${error.message}` }
+      if (!visit) return { error: 'الزيارة الميدانية المرتبطة بالمستند غير موجودة.' }
+      fieldVisitId = id
+    }
+  }
   const sourceSelection = sourceEntityValue.trim()
   const destinationSelection = destinationEntityValue.trim()
   const externalSourceName = typeof externalSourceNameValue === 'string' ? externalSourceNameValue.trim() : ''
@@ -310,9 +363,12 @@ export async function uploadArchiveDocument(formData: FormData): Promise<{
       fileIndex,
       documentNumber: numberResult.documentNumber,
       documentName: item.name,
+      documentSummary,
       documentType: typeValue,
       classification: classificationValue,
       employeeId,
+      projectId,
+      fieldVisitId,
       filePath: signedUpload.path,
       fileType: item.type,
       sourceEntity,
@@ -362,6 +418,8 @@ export async function completeArchiveDocumentUploads(
       || typeof item.documentName !== 'string'
       || !item.documentName.trim()
       || item.documentName.length > 255
+      || (item.documentSummary !== null && typeof item.documentSummary !== 'string')
+      || (typeof item.documentSummary === 'string' && item.documentSummary.length > 500)
       || typeof item.documentType !== 'string'
       || !Object.hasOwn(documentPrefixes, item.documentType)
       || typeof item.classification !== 'string'
@@ -375,6 +433,9 @@ export async function completeArchiveDocumentUploads(
       || (item.documentDate !== null && typeof item.documentDate !== 'string')
       || typeof item.signature !== 'string'
       || typeof item.employeeId !== 'string' && item.employeeId !== null
+      || typeof item.projectId !== 'string' && item.projectId !== null
+      || typeof item.fieldVisitId !== 'string' && item.fieldVisitId !== null
+      || (item.projectId !== null && item.fieldVisitId !== null)
     ) {
       errors.push('توجد بيانات غير صالحة في أحد المستندات المرفوعة.')
       continue
@@ -453,9 +514,12 @@ export async function completeArchiveDocumentUploads(
     const { error: insertError } = await context.client.from('archive_documents').insert({
       document_number: item.documentNumber,
       document_name: item.documentName.trim(),
+      document_summary: item.documentSummary,
       document_type: item.documentType,
       classification: item.classification,
       employee_id: item.employeeId,
+      project_id: item.projectId,
+      field_visit_id: item.fieldVisitId,
       file_url: item.filePath,
       file_type: item.fileType,
       source_entity: item.sourceEntity,
@@ -503,12 +567,17 @@ export async function searchDocuments(
   type = '',
   classification = '',
   date = '',
-): Promise<{ documents: ArchiveDocument[]; employees: ArchiveEmployeeOption[]; canManage: boolean } | ActionError> {
+): Promise<{
+  documents: ArchiveDocument[]
+  employees: ArchiveEmployeeOption[]
+  linkOptions: ArchiveLinkOption[]
+  canManage: boolean
+} | ActionError> {
   const context = await getArchiveContext()
   if ('error' in context) return context
 
   let request = context.client.from('archive_documents')
-    .select('id, document_number, document_name, document_type, classification, employee_id, file_url, file_type, source_entity, destination_entity, external_reference, document_date, status, uploaded_by, created_at')
+    .select('id, document_number, document_name, document_summary, document_type, classification, employee_id, project_id, field_visit_id, file_url, file_type, source_entity, destination_entity, external_reference, document_date, status, uploaded_by, created_at')
     .order('created_at', { ascending: false })
     .limit(500)
   if (!context.canManage) request = request.eq('uploaded_by', context.actorId)
@@ -526,29 +595,14 @@ export async function searchDocuments(
   const normalizedQuery = query.trim().replace(/[(),\\]/g, ' ').replace(/\s+/g, ' ').slice(0, 100)
   if (normalizedQuery) {
     request = request.or(
-      `document_name.ilike.%${normalizedQuery}%,document_number.ilike.%${normalizedQuery}%,classification.ilike.%${normalizedQuery}%`,
+      `document_name.ilike.%${normalizedQuery}%,document_summary.ilike.%${normalizedQuery}%,document_number.ilike.%${normalizedQuery}%,classification.ilike.%${normalizedQuery}%`,
     )
   }
 
   const { data, error } = await request
   if (error) return { error: `تعذر البحث في الأرشيف: ${error.message}` }
   const rows = data ?? []
-  const signedUrlResults = await Promise.all(rows.map((document) => context.client.storage
-    .from(archiveBucket)
-    .createSignedUrl(document.file_url, 900)))
-  const failedSignature = signedUrlResults.findIndex((result) => result.error)
-  if (failedSignature >= 0) {
-    const failedDocument = rows[failedSignature]
-    return {
-      error: `تعذر إنشاء رابط آمن للمستند ${failedDocument.document_number}: ${signedUrlResults[failedSignature].error?.message ?? 'خطأ غير معروف.'}`,
-    }
-  }
-  const documents: ArchiveDocument[] = []
-  for (const [index, document] of rows.entries()) {
-    const signedUrl = signedUrlResults[index].data?.signedUrl
-    if (!signedUrl) return { error: `تعذر إنشاء رابط آمن للمستند ${document.document_number}.` }
-    documents.push({ ...document, download_url: signedUrl })
-  }
+  const documents: ArchiveDocument[] = rows
 
   const employeeQuery = context.canManage
     ? context.client.from('employees').select('id, full_name').order('full_name').limit(1000)
@@ -556,7 +610,39 @@ export async function searchDocuments(
   const { data: employeeOptions, error: employeesError } = await employeeQuery
   if (employeesError) return { error: `تعذر جلب قائمة الموظفين: ${employeesError.message}` }
 
-  return { documents, employees: employeeOptions ?? [], canManage: context.canManage }
+  const [projectsResult, visitsResult] = await Promise.all([
+    context.client.from('development_projects')
+      .select('id, project_code, project_name')
+      .order('project_name')
+      .limit(1000),
+    context.client.from('field_visits')
+      .select('id, project_id, visit_date, location, purpose')
+      .order('visit_date', { ascending: false })
+      .limit(1000),
+  ])
+  if (projectsResult.error) return { error: `تعذر جلب قائمة المشاريع: ${projectsResult.error.message}` }
+  if (visitsResult.error) return { error: `تعذر جلب الزيارات الميدانية: ${visitsResult.error.message}` }
+  const projects = projectsResult.data ?? []
+  const projectNames = new Map(projects.map((project) => [project.id, `${project.project_code} - ${project.project_name}`]))
+  const linkOptions: ArchiveLinkOption[] = [
+    ...projects.map((project) => ({
+      id: project.id,
+      kind: 'project' as const,
+      label: `مشروع: ${projectNames.get(project.id)}`,
+    })),
+    ...(visitsResult.data ?? []).map((visit) => ({
+      id: visit.id,
+      kind: 'field_visit' as const,
+      label: `زيارة ميدانية: ${visit.visit_date} - ${
+        (visit.project_id ? projectNames.get(visit.project_id) : null)
+        || visit.location
+        || visit.purpose
+        || 'بدون موقع محدد'
+      }`,
+    })),
+  ]
+
+  return { documents, employees: employeeOptions ?? [], linkOptions, canManage: context.canManage }
 }
 
 export async function approveDocument(
@@ -639,5 +725,7 @@ export async function getDocumentDownloadUrl(id: string): Promise<
     .from(archiveBucket)
     .createSignedUrl(document.file_url, 300, { download: document.document_name })
   if (signedUrlError) return { error: `تعذر تجهيز رابط التحميل: ${signedUrlError.message}` }
+  const auditError = await writeAudit('download', `تحميل مستند الأرشيف "${document.document_name}"`)
+  if (auditError) return { error: `تعذر تسجيل عملية التحميل: ${auditError}` }
   return { downloadUrl: data.signedUrl }
 }

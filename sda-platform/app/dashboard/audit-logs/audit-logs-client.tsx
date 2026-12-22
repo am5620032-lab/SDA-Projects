@@ -5,7 +5,7 @@ import Link from 'next/link'
 import * as XLSX from 'xlsx'
 import { getAuditLogs, type AuditLog } from '@/app/actions/get-audit-logs'
 
-const actionLabels = { add: 'إضافة', update: 'تعديل', delete: 'حذف' } as const
+const actionLabels = { add: 'إضافة', update: 'تعديل', delete: 'حذف', download: 'تحميل' } as const
 
 export default function AuditLogsClient({ initialLogs }: { initialLogs: AuditLog[] }) {
   const [logs, setLogs] = useState(initialLogs)

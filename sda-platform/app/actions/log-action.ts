@@ -2,13 +2,13 @@
 
 import { createSupabaseAdminClient, getAuthenticatedActor } from './server-auth'
 
-export type AuditAction = 'add' | 'update' | 'delete'
+export type AuditAction = 'add' | 'update' | 'delete' | 'download'
 
 export async function logAction(
   action: AuditAction,
   details: string,
 ): Promise<{ success: true } | { error: string }> {
-  if (!['add', 'update', 'delete'].includes(action)) return { error: 'نوع الحركة غير صالح.' }
+  if (!['add', 'update', 'delete', 'download'].includes(action)) return { error: 'نوع الحركة غير صالح.' }
   if (typeof details !== 'string' || !details.trim() || details.trim().length > 1000) {
     return { error: 'تفاصيل الحركة غير صالحة.' }
   }

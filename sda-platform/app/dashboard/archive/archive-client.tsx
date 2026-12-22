@@ -15,6 +15,7 @@ import {
   uploadArchiveDocument,
   type ArchiveDocument,
   type ArchiveEmployeeOption,
+  type ArchiveLinkOption,
   type ArchiveUploadedDocument,
 } from './actions'
 import type { ArchiveDepartmentOption } from './archive-departments'
@@ -22,8 +23,11 @@ import type { ArchiveDepartmentOption } from './archive-departments'
 interface ArchiveData {
   documents: ArchiveDocument[]
   employees: ArchiveEmployeeOption[]
+  linkOptions: ArchiveLinkOption[]
   canManage: boolean
 }
+
+type ArchivePreviewDocument = ArchiveDocument & { download_url: string }
 
 const documentTypes = [
   { value: 'incoming', label: 'وارد' },
@@ -47,6 +51,9 @@ const mimeTypesByExtension: Record<string, string> = {
   png: 'image/png',
   webp: 'image/webp',
 }
+
+const maxFilesPerUpload = 10
+const maxFileSize = 15 * 1024 * 1024
 
 const statusLabels: Record<string, string> = {
   pending: 'قيد المراجعة',
@@ -93,12 +100,18 @@ export default function ArchiveClient({
   const [modalOpen, setModalOpen] = useState(false)
   const [isExternalSource, setIsExternalSource] = useState(false)
   const [isExternalDestination, setIsExternalDestination] = useState(false)
-  const [previewDocument, setPreviewDocument] = useState<ArchiveDocument | null>(null)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [previewDocument, setPreviewDocument] = useState<ArchivePreviewDocument | null>(null)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [activeDocumentId, setActiveDocumentId] = useState('')
   const [error, setError] = useState(initialError)
   const [notice, setNotice] = useState('')
+
+  const syncSelectedFiles = (form: HTMLFormElement) => {
+    setSelectedFiles(Array.from(form.querySelectorAll<HTMLInputElement>('input[type="file"]'))
+      .flatMap((input) => Array.from(input.files ?? [])))
+  }
 
   const refresh = async (filters = { query, type, classification, date }) => {
     setLoading(true)
@@ -112,6 +125,14 @@ export default function ArchiveClient({
     } finally {
       setLoading(false)
     }
+  }
+
+  const clearFilters = () => {
+    setQuery('')
+    setType('')
+    setClassification('')
+    setDate('')
+    void refresh({ query: '', type: '', classification: '', date: '' })
   }
 
   const submitSearch = async (event: FormEvent<HTMLFormElement>) => {
@@ -131,14 +152,32 @@ export default function ArchiveClient({
       const documentType = form.querySelector<HTMLSelectElement>('select[name="document_type"]')?.value
       const classificationValue = form.querySelector<HTMLSelectElement>('select[name="classification"]')?.value
       const employeeId = form.querySelector<HTMLSelectElement>('select[name="employee_id"]')?.value
+      const linkedEntity = form.querySelector<HTMLSelectElement>('select[name="linked_entity"]')?.value
       const sourceEntity = form.querySelector<HTMLSelectElement>('select[name="source_entity"]')?.value
       const destinationEntity = form.querySelector<HTMLSelectElement>('select[name="destination_entity"]')?.value
       const externalSourceName = form.querySelector<HTMLInputElement>('input[name="external_source_name"]')?.value.trim()
       const externalDestinationName = form.querySelector<HTMLInputElement>('input[name="external_destination_name"]')?.value.trim()
       const externalReference = form.querySelector<HTMLInputElement>('input[name="external_reference"]')?.value.trim()
       const documentDate = form.querySelector<HTMLInputElement>('input[name="document_date"]')?.value
+      const documentSummary = form.querySelector<HTMLTextAreaElement>('textarea[name="document_summary"]')?.value.trim()
       if (!files.length || !documentType || !classificationValue) {
         throw new Error('اختر ملفاً واحداً على الأقل ونوع المستند وتصنيفه.')
+      }
+      if (files.length > maxFilesPerUpload) {
+        throw new Error(`الحد الأقصى ${maxFilesPerUpload} ملفات في عملية الرفع الواحدة.`)
+      }
+      for (const file of files) {
+        const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
+        const mimeType = file.type || mimeTypesByExtension[extension] || ''
+        if (file.size <= 0 || file.size > maxFileSize) {
+          throw new Error(`يجب ألا يتجاوز حجم "${file.name}" 15 ميغابايت.`)
+        }
+        if (!Object.values(mimeTypesByExtension).includes(mimeType)) {
+          throw new Error(`نوع الملف "${file.name}" غير مدعوم.`)
+        }
+      }
+      if (documentSummary && documentSummary.length > 500) {
+        throw new Error('ملخص المستند يجب ألا يتجاوز 500 حرف.')
       }
       if (!sourceEntity || !destinationEntity) {
         throw new Error('يرجى إدخال الجهة المصدرة والجهة الموجه إليها.')
@@ -153,7 +192,9 @@ export default function ArchiveClient({
       request.set('external_destination_name', externalDestinationName ?? '')
       request.set('external_reference', externalReference ?? '')
       request.set('document_date', documentDate ?? '')
+      request.set('document_summary', documentSummary ?? '')
       if (employeeId) request.set('employee_id', employeeId)
+      if (linkedEntity) request.set('linked_entity', linkedEntity)
       request.set('file_manifest', JSON.stringify(files.map((file) => {
         const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
         return {
@@ -186,9 +227,12 @@ export default function ArchiveClient({
               fileIndex: ticket.fileIndex,
               documentNumber: ticket.documentNumber,
               documentName: ticket.documentName,
+              documentSummary: ticket.documentSummary,
               documentType: ticket.documentType,
               classification: ticket.classification,
               employeeId: ticket.employeeId,
+              projectId: ticket.projectId,
+              fieldVisitId: ticket.fieldVisitId,
               filePath: ticket.filePath,
               fileType: ticket.fileType,
               sourceEntity: ticket.sourceEntity,
@@ -219,6 +263,7 @@ export default function ArchiveClient({
 
       if (uploadedCount) {
         form.reset()
+        setSelectedFiles([])
         await refresh()
         if (!messages.length) setModalOpen(false)
       }
@@ -287,6 +332,20 @@ export default function ArchiveClient({
     }
   }
 
+  const previewArchiveDocument = async (document: ArchiveDocument) => {
+    setActiveDocumentId(document.id)
+    setError('')
+    try {
+      const result = await getDocumentDownloadUrl(document.id)
+      if ('error' in result) throw new Error(result.error)
+      setPreviewDocument({ ...document, download_url: result.downloadUrl })
+    } catch (previewError) {
+      setError(previewError instanceof Error ? previewError.message : 'تعذر فتح المستند.')
+    } finally {
+      setActiveDocumentId('')
+    }
+  }
+
   return (
     <main data-module="archive" dir="rtl" className="min-h-screen bg-slate-50 p-4 md:p-8">
       <div className="mx-auto max-w-7xl">
@@ -316,18 +375,32 @@ export default function ArchiveClient({
               </select>
             </label>
             <label className="text-sm font-semibold">التاريخ
-              <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2" />
+              <input type="date" dir="ltr" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-left" />
             </label>
             <div className="flex flex-wrap gap-2 md:col-span-5">
               <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-5 py-2.5 font-bold text-white disabled:opacity-50">
                 <Search size={17} aria-hidden="true" />بحث
               </button>
-              <button type="button" onClick={() => { setQuery(''); setType(''); setClassification(''); setDate(''); void refresh({ query: '', type: '', classification: '', date: '' }) }} className="rounded-lg bg-gray-100 px-4 py-2.5 font-semibold text-gray-700">مسح الفلاتر</button>
-              <button type="button" onClick={() => { setError(''); setNotice(''); setIsExternalSource(false); setIsExternalDestination(false); setModalOpen(true) }} className="mr-auto inline-flex items-center gap-2 rounded-lg bg-amber-600 px-5 py-2.5 font-bold text-white hover:bg-amber-700">
+              <button type="button" onClick={clearFilters} className="rounded-lg bg-gray-100 px-4 py-2.5 font-semibold text-gray-700">مسح الفلاتر</button>
+              <button type="button" onClick={() => { setError(''); setNotice(''); setSelectedFiles([]); setIsExternalSource(false); setIsExternalDestination(false); setModalOpen(true) }} className="mr-auto inline-flex items-center gap-2 rounded-lg bg-amber-600 px-5 py-2.5 font-bold text-white hover:bg-amber-700">
                 <FileUp size={18} aria-hidden="true" />رفع مستند جديد
               </button>
             </div>
           </form>
+        </section>
+
+        <section aria-label="مؤشرات الأرشيف" className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            { label: 'المستندات المعروضة', value: data?.documents.length ?? 0, color: 'text-slate-800' },
+            { label: 'قيد المراجعة', value: data?.documents.filter((document) => document.status === 'pending').length ?? 0, color: 'text-amber-700' },
+            { label: 'المعتمدة', value: data?.documents.filter((document) => document.status === 'approved').length ?? 0, color: 'text-green-700' },
+            { label: 'المستندات السرية', value: data?.documents.filter((document) => document.classification === 'secret').length ?? 0, color: 'text-red-700' },
+          ].map((metric) => (
+            <div key={metric.label} className="rounded-xl border border-slate-100 bg-white px-4 py-3 shadow-sm">
+              <p className="text-xs font-semibold text-slate-500">{metric.label}</p>
+              <p className={`mt-1 text-2xl font-bold ${metric.color}`}>{metric.value}</p>
+            </div>
+          ))}
         </section>
 
         <section className="overflow-x-auto rounded-xl bg-white p-5 shadow-sm">
@@ -336,19 +409,37 @@ export default function ArchiveClient({
             {data && <span className="text-xs text-gray-500">{data.canManage ? 'عرض جميع المستندات — صلاحية مدير' : 'تعرض مستندات حسابك فقط'}</span>}
           </div>
           {loading && !data ? <p className="py-8 text-center text-gray-500">جاري تحميل الأرشيف...</p> : !data?.documents.length ? (
-            <p className="py-10 text-center text-gray-500">{loading ? 'جارٍ البحث...' : 'لا توجد مستندات مطابقة.'}</p>
+            <div className="flex flex-col items-center gap-3 py-10 text-center">
+              <p className="text-gray-500">{loading ? 'جارٍ البحث...' : 'لا توجد مستندات مطابقة.'}</p>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button type="button" onClick={() => { setError(''); setNotice(''); setSelectedFiles([]); setIsExternalSource(false); setIsExternalDestination(false); setModalOpen(true) }} className="inline-flex items-center gap-2 rounded-lg bg-amber-600 px-4 py-2 font-bold text-white hover:bg-amber-700">
+                  <FileUp size={17} aria-hidden="true" />رفع مستند
+                </button>
+                {(query || type || classification || date) && (
+                  <button type="button" onClick={clearFilters} className="rounded-lg bg-gray-100 px-4 py-2 font-semibold text-gray-700 hover:bg-gray-200">
+                    مسح الفلاتر
+                  </button>
+                )}
+              </div>
+            </div>
           ) : (
-            <table className="w-full min-w-[1150px] text-right text-sm">
+            <table className="w-full min-w-[1280px] text-right text-sm">
               <thead className="bg-gray-50 text-gray-600">
-                <tr><th className="p-3">الرقم</th><th className="p-3">اسم المستند</th><th className="p-3">المصدر</th><th className="p-3">الوجهة</th><th className="p-3">النوع</th><th className="p-3">التصنيف</th><th className="p-3">الحالة</th><th className="p-3">التاريخ</th><th className="p-3">الإجراءات</th></tr>
+                <tr><th className="p-3">الرقم</th><th className="p-3">اسم المستند / الملخص</th><th className="p-3">المصدر</th><th className="p-3">الوجهة</th><th className="p-3">المشروع / الزيارة</th><th className="p-3">النوع</th><th className="p-3">التصنيف</th><th className="p-3">الحالة</th><th className="p-3">التاريخ</th><th className="p-3">الإجراءات</th></tr>
               </thead>
               <tbody>
                 {data.documents.map((document) => (
                   <tr key={document.id} className="border-t align-middle">
                     <td className="p-3 font-semibold" dir="ltr">{document.document_number}</td>
-                    <td className="max-w-xs truncate p-3" title={document.document_name}>{document.document_name}</td>
+                    <td className="max-w-xs p-3" title={document.document_name}>
+                      <p className="truncate font-semibold">{document.document_name}</p>
+                      {document.document_summary && <p className="mt-1 truncate text-xs font-normal text-gray-500">{document.document_summary}</p>}
+                    </td>
                     <td className="max-w-[180px] truncate p-3" title={document.source_entity ?? ''}>{document.source_entity || '—'}</td>
                     <td className="max-w-[180px] truncate p-3" title={document.destination_entity ?? ''}>{document.destination_entity || '—'}</td>
+                    <td className="max-w-[200px] truncate p-3" title={data.linkOptions.find((option) => option.id === document.project_id && option.kind === 'project' || option.id === document.field_visit_id && option.kind === 'field_visit')?.label ?? ''}>
+                      {data.linkOptions.find((option) => option.id === document.project_id && option.kind === 'project' || option.id === document.field_visit_id && option.kind === 'field_visit')?.label ?? '—'}
+                    </td>
                     <td className="p-3">{documentTypes.find((option) => option.value === document.document_type)?.label ?? document.document_type}</td>
                     <td className="p-3">{classifications.find((option) => option.value === document.classification)?.label ?? document.classification}</td>
                     <td className="p-3">
@@ -359,7 +450,7 @@ export default function ArchiveClient({
                     <td className="p-3">{new Date(document.created_at).toLocaleDateString('ar-LY')}</td>
                     <td className="p-3">
                       <div className="flex flex-wrap gap-1.5">
-                        <button type="button" onClick={() => setPreviewDocument(document)} className="inline-flex items-center gap-1 rounded bg-blue-50 px-2.5 py-1.5 font-semibold text-blue-700 hover:bg-blue-100">
+                        <button type="button" disabled={activeDocumentId === document.id} onClick={() => void previewArchiveDocument(document)} className="inline-flex items-center gap-1 rounded bg-blue-50 px-2.5 py-1.5 font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-50">
                           <Eye size={15} aria-hidden="true" />معاينة
                         </button>
                         <button type="button" disabled={activeDocumentId === document.id} onClick={() => void downloadDocument(document)} className="inline-flex items-center gap-1 rounded bg-gray-100 px-2.5 py-1.5 font-semibold text-gray-700 disabled:opacity-50">
@@ -394,21 +485,44 @@ export default function ArchiveClient({
             <section role="dialog" aria-modal="true" aria-labelledby="archive-upload-title" className="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-2xl">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <h2 id="archive-upload-title" className="text-xl font-bold text-amber-800">رفع مستند إلى الأرشيف</h2>
-                <button type="button" onClick={() => setModalOpen(false)} aria-label="إغلاق" className="rounded-full bg-gray-100 p-2 text-gray-700 hover:bg-gray-200"><X size={20} /></button>
+                <button type="button" onClick={() => { setModalOpen(false); setSelectedFiles([]) }} aria-label="إغلاق" className="rounded-full bg-gray-100 p-2 text-gray-700 hover:bg-gray-200"><X size={20} /></button>
               </div>
               <form onSubmit={submitUpload} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <label className="block text-sm font-semibold">اختيار الملفات (PDF، JPG، PNG — حتى 10 ملفات، 15MB لكل ملف)
-                    <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" className="mt-1 w-full rounded-lg border p-3" />
+                    <input name="files" type="file" multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" onChange={(event) => syncSelectedFiles(event.currentTarget.form!)} className="mt-1 w-full rounded-lg border p-3" />
                   </label>
                   <label className="block text-sm font-semibold">مسح ضوئي بالكاميرا
                     <span className="mt-1 flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 font-bold text-amber-800 hover:bg-amber-100">
                       <ScanLine size={18} aria-hidden="true" />التقاط صورة أو مسح ضوئي
-                      <input name="scan_file" type="file" accept="image/*" capture="environment" className="sr-only" />
+                      <input name="scan_file" type="file" accept="image/*" capture="environment" onChange={(event) => syncSelectedFiles(event.currentTarget.form!)} className="sr-only" />
                     </span>
                   </label>
                 </div>
+                {selectedFiles.length > 0 && (
+                  <section aria-label="الملفات المختارة" className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-sm font-bold">
+                      <span>الملفات المختارة ({selectedFiles.length}/{maxFilesPerUpload})</span>
+                      <span className={selectedFiles.length > maxFilesPerUpload || selectedFiles.some((file) => file.size > maxFileSize)
+                        ? 'text-red-700'
+                        : 'text-gray-500'}>
+                        الحد 15MB لكل ملف
+                      </span>
+                    </div>
+                    <ul className="space-y-1 text-xs text-gray-600">
+                      {selectedFiles.map((file, index) => (
+                        <li key={`${file.name}-${index}`} className="flex justify-between gap-3">
+                          <span className="min-w-0 truncate" dir="auto">{file.name}</span>
+                          <span dir="ltr" className="shrink-0">{(file.size / (1024 * 1024)).toFixed(2)} MB</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="block text-sm font-semibold sm:col-span-2">عنوان / ملخص المستند (اختياري)
+                    <textarea name="document_summary" rows={2} maxLength={500} placeholder="اكتب وصفاً مختصراً لمحتوى المستند..." className="mt-1 w-full rounded-lg border px-3 py-2.5" />
+                  </label>
                   <label className="block text-sm font-semibold">نوع المستند
                     <select name="document_type" required defaultValue="incoming" className="mt-1 w-full rounded-lg border px-3 py-2.5">
                       {documentTypes.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -483,7 +597,15 @@ export default function ArchiveClient({
                     <input name="external_reference" type="text" maxLength={100} className="mt-1 w-full rounded-lg border px-3 py-2.5" />
                   </label>
                   <label className="block text-sm font-semibold">تاريخ المستند
-                    <input name="document_date" type="date" className="mt-1 w-full rounded-lg border px-3 py-2.5" />
+                    <input name="document_date" type="date" dir="ltr" className="mt-1 w-full rounded-lg border px-3 py-2.5 text-left" />
+                  </label>
+                  <label className="block text-sm font-semibold">ربط بمشروع / زيارة ميدانية (اختياري)
+                    <select name="linked_entity" defaultValue="" className="mt-1 w-full rounded-lg border px-3 py-2.5">
+                      <option value="">بدون ربط</option>
+                      {data?.linkOptions.map((option) => (
+                        <option key={`${option.kind}-${option.id}`} value={`${option.kind}:${option.id}`}>{option.label}</option>
+                      ))}
+                    </select>
                   </label>
                   {data?.canManage && (
                     <label className="block text-sm font-semibold sm:col-span-2">ربط بموظف (اختياري)
@@ -499,7 +621,7 @@ export default function ArchiveClient({
                   <button type="submit" disabled={uploading} className="flex-1 rounded-lg bg-amber-600 px-4 py-2.5 font-bold text-white disabled:opacity-50">
                     {uploading ? 'جارٍ رفع الملفات...' : 'حفظ المستندات'}
                   </button>
-                  <button type="button" disabled={uploading} onClick={() => setModalOpen(false)} className="flex-1 rounded-lg bg-gray-100 px-4 py-2.5 font-bold text-gray-700">إلغاء</button>
+                  <button type="button" disabled={uploading} onClick={() => { setModalOpen(false); setSelectedFiles([]) }} className="flex-1 rounded-lg bg-gray-100 px-4 py-2.5 font-bold text-gray-700">إلغاء</button>
                 </div>
               </form>
             </section>

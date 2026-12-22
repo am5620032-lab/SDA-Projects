@@ -59,7 +59,7 @@ export interface AdminDatabase {
           actor_id: string | null
           actor_name: string | null
           actor_email: string | null
-          action: 'add' | 'update' | 'delete'
+          action: 'add' | 'update' | 'delete' | 'download'
           details: string
           ip_address: string | null
           created_at: string
@@ -69,7 +69,7 @@ export interface AdminDatabase {
           actor_id?: string | null
           actor_name?: string | null
           actor_email?: string | null
-          action: 'add' | 'update' | 'delete'
+          action: 'add' | 'update' | 'delete' | 'download'
           details: string
           ip_address?: string | null
           created_at?: string
@@ -79,7 +79,7 @@ export interface AdminDatabase {
           actor_id?: string | null
           actor_name?: string | null
           actor_email?: string | null
-          action?: 'add' | 'update' | 'delete'
+          action?: 'add' | 'update' | 'delete' | 'download'
           details?: string
           ip_address?: string | null
           created_at?: string
@@ -671,9 +671,12 @@ export interface AdminDatabase {
           id: string
           document_number: string
           document_name: string
+          document_summary: string | null
           document_type: string
           classification: string
           employee_id: string | null
+          project_id: string | null
+          field_visit_id: string | null
           file_url: string
           file_type: string
           source_entity: string | null
@@ -688,9 +691,12 @@ export interface AdminDatabase {
           id?: string
           document_number: string
           document_name: string
+          document_summary?: string | null
           document_type: string
           classification: string
           employee_id?: string | null
+          project_id?: string | null
+          field_visit_id?: string | null
           file_url: string
           file_type: string
           source_entity?: string | null
@@ -705,9 +711,12 @@ export interface AdminDatabase {
           id?: string
           document_number?: string
           document_name?: string
+          document_summary?: string | null
           document_type?: string
           classification?: string
           employee_id?: string | null
+          project_id?: string | null
+          field_visit_id?: string | null
           file_url?: string
           file_type?: string
           source_entity?: string | null

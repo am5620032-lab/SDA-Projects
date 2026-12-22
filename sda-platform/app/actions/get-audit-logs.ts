@@ -9,7 +9,7 @@ export interface AuditLog {
   actor_id: string | null
   actor_name: string | null
   actor_email: string | null
-  action: 'add' | 'update' | 'delete'
+  action: 'add' | 'update' | 'delete' | 'download'
   details: string
   ip_address: string | null
 }

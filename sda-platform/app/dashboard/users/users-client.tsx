@@ -28,7 +28,7 @@ const roleLabels: Record<string, string> = {
   employee: 'موظف',
 }
 
-const actionLabels = { add: 'إضافة', update: 'تعديل', delete: 'حذف' } as const
+const actionLabels = { add: 'إضافة', update: 'تعديل', delete: 'حذف', download: 'تحميل' } as const
 
 export default function UsersClient({
   currentUserId,
