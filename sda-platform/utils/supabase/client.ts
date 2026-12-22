@@ -1,6 +1,7 @@
 import { createBrowserClient } from '@supabase/ssr'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config'
+import { getSupabaseConfig } from './config'
 
 export function createClient() {
-  return createBrowserClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  const { url, anonKey } = getSupabaseConfig()
+  return createBrowserClient(url, anonKey)
 }

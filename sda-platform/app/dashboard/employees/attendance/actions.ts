@@ -1,7 +1,8 @@
 'use server'
 
 import { getHrEmployeeId } from '@/app/actions/hr-session'
-import { createSupabaseAdminClient, type AdminDatabase } from '@/app/actions/server-auth'
+import { createSupabaseAdminClient, getAuthenticatedActor, type AdminDatabase } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 export interface AttendanceEmployee {
@@ -71,6 +72,7 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
   employee: AttendanceEmployee
   todayRecord: AttendanceRecord | null
   attendance: AttendanceRecord[]
+  canViewAllAttendance: boolean
 }>> {
   const context = await getContext()
   if ('error' in context) return context
@@ -82,7 +84,15 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
   if (employeeError) return { error: `تعذر جلب بيانات الموظف: ${employeeError.message}` }
   if (!employee) return { error: 'حساب منظومة الموظفين غير مرتبط بموظف.' }
 
+  const actorResult = await getAuthenticatedActor()
+  const canViewAllAttendance = !('error' in actorResult)
+    && hasAnyRole(actorResult.actor.role, ADMIN_ROLES)
   const today = getTripoliDate()
+  let attendanceQuery = context.client.from('attendance')
+    .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
+    .order('attendance_date', { ascending: false })
+    .order('check_in', { ascending: false })
+  if (!canViewAllAttendance) attendanceQuery = attendanceQuery.eq('employee_id', employee.id)
   const [todayResult, firstPage] = await Promise.all([
     context.client.from('attendance')
       .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
@@ -91,22 +101,19 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
       .order('check_in', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    context.client.from('attendance')
-      .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
-      .order('attendance_date', { ascending: false })
-      .order('check_in', { ascending: false })
-      .range(0, 999),
+    attendanceQuery.range(0, 999),
   ])
   if (todayResult.error) return { error: `تعذر جلب حضور اليوم: ${todayResult.error.message}` }
   if (firstPage.error) return { error: `تعذر جلب سجل الحضور: ${firstPage.error.message}` }
 
   const records = firstPage.data ?? []
   for (let from = 1000; records.length >= from; from += 1000) {
-    const { data, error } = await context.client.from('attendance')
+    let nextPageQuery = context.client.from('attendance')
       .select('id, employee_id, attendance_date, check_in, check_out, status, late_minutes')
       .order('attendance_date', { ascending: false })
       .order('check_in', { ascending: false })
-      .range(from, from + 999)
+    if (!canViewAllAttendance) nextPageQuery = nextPageQuery.eq('employee_id', employee.id)
+    const { data, error } = await nextPageQuery.range(from, from + 999)
     if (error) return { error: `تعذر استكمال سجل الحضور: ${error.message}` }
     records.push(...(data ?? []))
     if (!data || data.length < 1000) break
@@ -132,6 +139,7 @@ export async function getAttendanceDashboardData(): Promise<AttendanceResult<{
       employee,
       todayRecord: todayResult.data ? toRecord(todayResult.data) : null,
       attendance: records.map(toRecord),
+      canViewAllAttendance,
     },
   }
 }

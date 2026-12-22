@@ -2,13 +2,14 @@ import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
+import { getSupabaseConfig } from '@/utils/supabase/config'
 import { getModuleAccessData } from '@/app/dashboard/settings/modules/actions'
 import UsersClient from './users-client'
 
 export default async function UsersPage() {
+  const { url, anonKey } = getSupabaseConfig()
   const cookieStore = await cookies()
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {

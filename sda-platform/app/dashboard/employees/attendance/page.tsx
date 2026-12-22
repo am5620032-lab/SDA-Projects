@@ -64,6 +64,7 @@ export default function EmployeeAttendancePage() {
   const [employee, setEmployee] = useState<AttendanceEmployee | null>(null)
   const [todayRecord, setTodayRecord] = useState<AttendanceRecord | null>(null)
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
+  const [canViewAllAttendance, setCanViewAllAttendance] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -79,6 +80,7 @@ export default function EmployeeAttendancePage() {
       setEmployee(result.data.employee)
       setTodayRecord(result.data.todayRecord)
       setAttendance(result.data.attendance)
+      setCanViewAllAttendance(result.data.canViewAllAttendance)
       const record = result.data.todayRecord
       setSuccessMessage(record ? 'لقد سجلت حضورك اليوم بالفعل' : '')
     } catch (error) {
@@ -178,7 +180,9 @@ export default function EmployeeAttendancePage() {
         {errorMessage && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">{errorMessage}</p>}
 
         <section className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="mb-6 text-lg font-bold text-gray-800">سجل حضور جميع الموظفين</h2>
+          <h2 className="mb-6 text-lg font-bold text-gray-800">
+            {canViewAllAttendance ? 'سجل حضور جميع الموظفين' : 'سجل حضورك'}
+          </h2>
           {loading ? (
             <p className="py-8 text-center text-gray-500">جاري تحميل سجلات الحضور...</p>
           ) : attendance.length === 0 ? (

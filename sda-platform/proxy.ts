@@ -51,7 +51,7 @@ async function hasValidModuleCookie(token: string | undefined, expectedModule: '
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   const hasPlatformSession = request.cookies.getAll().some(({ name }) => (
-    name.startsWith('sb-wwkqubtedygxwmjhhoza-auth-token')
+    /^sb-.+-auth-token(?:\.\d+)?$/.test(name)
   ))
   const isProjectsPath = pathname.startsWith('/dashboard/projects')
   const isModulePath = pathname.startsWith('/archive/')

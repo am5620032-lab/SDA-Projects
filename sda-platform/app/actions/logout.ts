@@ -3,11 +3,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
+import { getSupabaseConfig } from '@/utils/supabase/config'
 
 export async function logoutFromPlatform() {
+  const { url, anonKey } = getSupabaseConfig()
   const cookieStore = await cookies()
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const supabase = createServerClient(url, anonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {

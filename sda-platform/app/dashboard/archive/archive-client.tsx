@@ -374,8 +374,9 @@ export default function ArchiveClient({
                 {classifications.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>
-            <label className="text-sm font-semibold">التاريخ
+            <label className="text-sm font-semibold">تاريخ الإدخال
               <input type="date" dir="ltr" value={date} onChange={(event) => setDate(event.target.value)} className="mt-1 w-full rounded-lg border px-3 py-2 text-left" />
+              <span className="mt-1 block text-xs font-normal text-gray-500">يُصفّي حسب تاريخ إضافة السجل إلى الأرشيف، لا تاريخ المستند.</span>
             </label>
             <div className="flex flex-wrap gap-2 md:col-span-5">
               <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg bg-slate-800 px-5 py-2.5 font-bold text-white disabled:opacity-50">
@@ -425,7 +426,7 @@ export default function ArchiveClient({
           ) : (
             <table className="w-full min-w-[1280px] text-right text-sm">
               <thead className="bg-gray-50 text-gray-600">
-                <tr><th className="p-3">الرقم</th><th className="p-3">اسم المستند / الملخص</th><th className="p-3">المصدر</th><th className="p-3">الوجهة</th><th className="p-3">المشروع / الزيارة</th><th className="p-3">النوع</th><th className="p-3">التصنيف</th><th className="p-3">الحالة</th><th className="p-3">التاريخ</th><th className="p-3">الإجراءات</th></tr>
+                <tr><th className="p-3">الرقم</th><th className="p-3">اسم المستند / الملخص</th><th className="p-3">المصدر</th><th className="p-3">الوجهة</th><th className="p-3">المشروع / الزيارة</th><th className="p-3">النوع</th><th className="p-3">التصنيف</th><th className="p-3">الحالة</th><th className="p-3">تاريخ الإدخال</th><th className="p-3">الإجراءات</th></tr>
               </thead>
               <tbody>
                 {data.documents.map((document) => (

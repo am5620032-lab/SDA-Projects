@@ -1,7 +1,8 @@
 'use server'
 
 import bcrypt from 'bcryptjs'
-import { cookies } from 'next/headers'
+import { createHash } from 'node:crypto'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
 import {
@@ -36,8 +37,27 @@ export async function moduleLogin(
     return { error: 'يرجى التحقق من بيانات الدخول.' }
   }
 
+  const requestHeaders = await headers()
+  const clientIp = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim()
+    || requestHeaders.get('x-real-ip')?.trim()
+    || 'unknown'
+  const identifierHash = createHash('sha256')
+    .update(`${moduleName}\0${normalizedUsername}\0${clientIp}`)
+    .digest('hex')
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
+
+  const { data: rateLimit, error: rateLimitError } = await adminResult.client
+    .rpc('consume_module_login_attempt', {
+      p_identifier_hash: identifierHash,
+      p_success: false,
+    })
+    .maybeSingle()
+  if (rateLimitError) return { error: `تعذر التحقق من حد محاولات الدخول: ${rateLimitError.message}` }
+  if (!rateLimit?.allowed) {
+    const waitSeconds = Math.max(1, rateLimit?.retry_after_seconds ?? 60)
+    return { error: `محاولات دخول كثيرة. أعد المحاولة بعد ${waitSeconds} ثانية.` }
+  }
 
   const { data: account, error: accountError } = await adminResult.client
     .from('module_access')
@@ -48,6 +68,14 @@ export async function moduleLogin(
   if (accountError) return { error: `تعذر التحقق من حساب المنظومة: ${accountError.message}` }
   if (!account?.is_active || !(await bcrypt.compare(password, account.password_hash))) {
     return { error: 'اسم المستخدم أو كلمة المرور غير صحيحة.' }
+  }
+
+  const { error: resetRateLimitError } = await adminResult.client.rpc('consume_module_login_attempt', {
+    p_identifier_hash: identifierHash,
+    p_success: true,
+  })
+  if (resetRateLimitError) {
+    return { error: `تم التحقق من بيانات الدخول لكن تعذر إعادة ضبط محدد المحاولات: ${resetRateLimitError.message}` }
   }
 
   let token: string

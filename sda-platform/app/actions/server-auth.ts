@@ -4,7 +4,7 @@ import { createServerClient } from '@supabase/ssr'
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/utils/supabase/config'
+import { getSupabaseConfig } from '@/utils/supabase/config'
 import type { Role } from '@/lib/rbac'
 
 export interface AuthenticatedActor {
@@ -1356,6 +1356,10 @@ export interface AdminDatabase {
     }
     Views: Record<string, never>
     Functions: {
+      consume_module_login_attempt: {
+        Args: { p_identifier_hash: string; p_success: boolean }
+        Returns: { allowed: boolean; retry_after_seconds: number }[]
+      }
       next_archive_document_number: {
         Args: { p_document_type: string; p_document_year: number }
         Returns: string
@@ -1374,8 +1378,14 @@ export type ActorResult = { actor: AuthenticatedActor } | { error: string }
 export type AdminClientResult = { client: SupabaseClient<AdminDatabase> } | { error: string }
 
 export async function getAuthenticatedActor(): Promise<ActorResult> {
+  let supabaseConfig: ReturnType<typeof getSupabaseConfig>
+  try {
+    supabaseConfig = getSupabaseConfig()
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'إعدادات Supabase العامة مفقودة.' }
+  }
   const cookieStore = await cookies()
-  const sessionClient = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  const sessionClient = createServerClient(supabaseConfig.url, supabaseConfig.anonKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (cookiesToSet) => {
@@ -1414,8 +1424,15 @@ export function createSupabaseAdminClient(): AdminClientResult {
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!serviceRoleKey) return { error: 'إعداد مفتاح خدمة Supabase مفقود على الخادم.' }
 
+  let supabaseConfig: ReturnType<typeof getSupabaseConfig>
+  try {
+    supabaseConfig = getSupabaseConfig()
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'إعدادات Supabase العامة مفقودة.' }
+  }
+
   return {
-    client: createClient<AdminDatabase>(SUPABASE_URL, serviceRoleKey, {
+    client: createClient<AdminDatabase>(supabaseConfig.url, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     }),
   }

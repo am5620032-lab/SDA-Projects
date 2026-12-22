@@ -1,7 +1,8 @@
 'use server'
 
 import { getHrEmployeeId } from '@/app/actions/hr-session'
-import { createSupabaseAdminClient } from '@/app/actions/server-auth'
+import { createSupabaseAdminClient, getAuthenticatedActor } from '@/app/actions/server-auth'
+import { ADMIN_ROLES, hasAnyRole } from '@/lib/rbac'
 
 const bucketName = 'employee-documents'
 const allowedContentTypes = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
@@ -31,14 +32,19 @@ export async function getEmployeeArchiveData(): Promise<
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
 
-  const [documentsResult, employeesResult] = await Promise.all([
-    adminResult.client.from('documents')
-      .select('id, employee_id, document_type, file_url, file_name, created_at')
-      .order('created_at', { ascending: false }),
-    adminResult.client.from('employees')
-      .select('id, full_name')
-      .order('full_name'),
-  ])
+  const actorResult = await getAuthenticatedActor()
+  const canViewAll = !('error' in actorResult) && hasAnyRole(actorResult.actor.role, ADMIN_ROLES)
+  let documentsQuery = adminResult.client.from('documents')
+    .select('id, employee_id, document_type, file_url, file_name, created_at')
+    .order('created_at', { ascending: false })
+  let employeesQuery = adminResult.client.from('employees')
+    .select('id, full_name')
+    .order('full_name')
+  if (!canViewAll) {
+    documentsQuery = documentsQuery.eq('employee_id', employeeId)
+    employeesQuery = employeesQuery.eq('id', employeeId)
+  }
+  const [documentsResult, employeesResult] = await Promise.all([documentsQuery, employeesQuery])
   if (documentsResult.error) return { error: `تعذر جلب الأرشيف: ${documentsResult.error.message}` }
   if (employeesResult.error) return { error: `تعذر جلب الموظفين: ${employeesResult.error.message}` }
 
@@ -83,6 +89,12 @@ export async function uploadEmployeeDocument(formData: FormData): Promise<
 
   const adminResult = createSupabaseAdminClient()
   if ('error' in adminResult) return adminResult
+
+  const actorResult = await getAuthenticatedActor()
+  const canManageAll = !('error' in actorResult) && hasAnyRole(actorResult.actor.role, ADMIN_ROLES)
+  if (!canManageAll && employeeId !== sessionEmployeeId) {
+    return { error: 'لا تملك صلاحية ربط مستند بملف موظف آخر.' }
+  }
 
   const { data: employee, error: employeeError } = await adminResult.client.from('employees')
     .select('id')
